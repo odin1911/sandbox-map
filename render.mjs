@@ -1,0 +1,82 @@
+import {markerGroups, requireValue} from './analyzer.mjs';
+
+export async function renderMap(model, profile, index) {
+  const markers = markerGroups(model.entities), w = model.width, h = model.height;
+  requireValue(markers.length <= 200, '重点超过 200 个，请减少标记类型');
+  const bg = '#101d29', fg = '#e7eff3', muted = '#aac0cd', ocean = '#264c60';
+  const scale = 1412 / Math.max(w, h), pw = Math.round(w * scale), ph = Math.round(h * scale);
+  const left = 65, top = 155, side = left + pw + 45, height = Math.max(top + ph + 120, 230 + markers.length * 49);
+  const canvas = document.createElement('canvas'); canvas.width = side + 650; canvas.height = height;
+  const ctx = canvas.getContext('2d'); requireValue(ctx, '浏览器不支持 Canvas 2D 绘图');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const tiles = document.createElement('canvas'); tiles.width = w; tiles.height = h;
+  const tileContext = tiles.getContext('2d'), pixels = tileContext.createImageData(w, h);
+  const colors = new Map();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const value = model.tiles[(h - 1 - y) * w + x];
+    if (!colors.has(value)) {
+      const code = value >= 201 ? ocean : profile.palette[value] || '#8b8b8b';
+      colors.set(value, [parseInt(code.slice(1, 3), 16), parseInt(code.slice(3, 5), 16), parseInt(code.slice(5, 7), 16), 255]);
+    }
+    pixels.data.set(colors.get(value), (y * w + x) * 4);
+  }
+  tileContext.putImageData(pixels, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(tiles, left, top, pw, ph);
+  tiles.width = tiles.height = 1;
+  const xy = p => [left + (p.x / 4 + Math.floor(w / 2)) * scale, top + (h - 1 - (p.z / 4 + Math.floor(h / 2))) * scale];
+  const overlap = (a, b) => !(a[2] + 5 < b[0] || a[0] > b[2] + 5 || a[3] + 5 < b[1] || a[1] > b[3] + 5);
+  const font = size => { ctx.font = `${size}px "Map Sans", sans-serif`; };
+  function text(value, x, y, size, color, centered = false, thick = false) {
+    font(size); ctx.fillStyle = color; ctx.textAlign = centered ? 'center' : 'left'; ctx.textBaseline = centered ? 'middle' : 'top';
+    if (thick) { ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeText(value, x, y); }
+    ctx.fillText(value, x, y);
+  }
+  function line(x1, y1, x2, y2, color, width) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); }
+  function polygon(points, color) { ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); }
+  function circle(x, y, radius, color) { ctx.beginPath(); ctx.arc(x, y, radius, 0, 2 * Math.PI); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); }
+  function box([x1, y1, x2, y2], color, important) {
+    ctx.fillStyle = important ? '#382c15' : bg; ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeStyle = color; ctx.lineWidth = important ? 3 : 1; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  }
+  const taken = [], jobs = [], counts = {};
+  const dots = markers.map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
+  for (const p of markers) {
+    const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group), size = important ? 27 : 20;
+    counts[p.group] = (counts[p.group] || 0) + 1;
+    p.marker = {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M'}[p.group] + counts[p.group];
+    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : '#77dfcc';
+    font(size); const bw = ctx.measureText(label).width + 20, bh = size + 16; let placement;
+    outer: for (let radius = 28; radius < 620; radius += 18) for (const angle of [0, 45, -45, 90, -90, 135, -135, 180]) {
+      const lx = px + radius * Math.cos(angle * Math.PI / 180), ly = py + radius * Math.sin(angle * Math.PI / 180);
+      const bb = [lx - bw / 2, ly - bh / 2, lx + bw / 2, ly + bh / 2];
+      if (bb[0] < left + 2 || bb[2] > left + pw - 2 || bb[1] < top + 2 || bb[3] > top + ph - 2) continue;
+      if (taken.some(b => overlap(bb, b)) || dots.some(b => overlap(bb, b))) continue;
+      placement = {lx, ly, bb}; break outer;
+    }
+    requireValue(placement, '标签过密无法自动排布，请减少标记类型');
+    taken.push(placement.bb); jobs.push({p, px, py, important, size, label, color, ...placement});
+  }
+  for (const j of jobs) { line(j.px, j.py, j.lx, j.ly, bg, 5); line(j.px, j.py, j.lx, j.ly, j.color, j.important ? 2 : 1); }
+  for (const j of jobs) {
+    const {p, px, py, lx, ly, bb, color, label, size, important} = j;
+    box(bb, color, important); text(label, lx, ly - 1, size, color, true, important);
+    if (p.group === 'chess') {
+      circle(px, py, 21, color);
+      polygon(Array.from({length: 10}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = 17 * (i % 2 ? .45 : 1); return [px + Math.cos(a) * r, py + Math.sin(a) * r]; }), color);
+    } else if (p.group === 'part') {
+      circle(px, py, 15, color); polygon([[px, py - 10], [px + 10, py], [px, py + 10], [px - 10, py]], color);
+    } else polygon([[px, py - 5], [px + 5, py], [px, py + 5], [px - 5, py]], color);
+  }
+  text(`沙盒 ${model.mapid} · 重点地图 · 第 ${index} 张`, left, 28, 39, fg);
+  text('棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
+  text('重点位置（世界 X / Z）', side, top, 27, fg);
+  let y = top + 52;
+  for (const p of markers) {
+    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : '#77dfcc';
+    text(p.marker + ' ' + p.label, side, y, 21, color);
+    text(`(${p.x.toFixed(2)}, ${p.z.toFixed(2)})`, side + 330, y + 2, 19, muted); y += 49;
+  }
+  text('星形：棋盘/雕像；大菱形：可疑大理石。生物位置非实时，武器任务对应尚未核对。', left, height - 57, 22, muted);
+  const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('浏览器无法导出图片')), 'image/png'));
+  canvas.width = canvas.height = 1;
+  return {mapid: model.mapid, dimensions: [w, h], markers: markers.length, selected_records: model.entities.length, complete_visits: model.complete_visits, png};
+}

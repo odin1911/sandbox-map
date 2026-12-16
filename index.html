@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>手机浏览器地图工具</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><span class="tag">浏览器内处理 · 无需上传</span><h1>抓包在手机里，地图也在手机里</h1>
+    <p>选择 PCAPdroid 保存的文件，自动解析所有完整沙盒。电脑只提供页面文件，不接收抓包、不参与出图。</p>
+    <nav><a href="#workspace">生成地图</a><a href="#history">本机历史</a><a href="使用说明.md">使用说明</a></nav>
+  </header>
+  <main>
+    <section class="card" id="workspace">
+      <h2>生成地图</h2>
+      <p class="muted">PCAPdroid 使用“PCAP 文件”模式。先开始抓包，再启动游戏；停止并保存后选择文件。</p>
+      <form id="capture-form">
+        <label for="capture">选择 .pcap（手机测试版上限 32 MiB）</label>
+        <input type="file" id="capture" accept=".pcap" required>
+        <div class="actions"><button id="analyze" type="submit" disabled>正在准备环境…</button>
+          <button id="sample" type="button" class="secondary" disabled>用内置示例测试</button>
+          <button id="cancel" type="button" class="secondary" hidden>取消处理</button>
+          <button id="retry" type="button" class="secondary" hidden>重新准备环境</button></div>
+      </form>
+      <p id="status" role="status" aria-live="polite">正在准备浏览器环境…</p>
+      <details><summary>运行记录 / 排错</summary><pre id="log"></pre></details>
+      <p class="muted">内置示例使用合成协议数据，不含账号或原始会话。示例成功后，再选自己的抓包确认手机性能。</p>
+    </section>
+    <section id="result" hidden aria-label="本次结果"></section>
+    <section class="card" id="history"><h2>本机历史</h2><p class="muted">只保存在当前浏览器，不自动同步到其他设备。建议下载 HTML 留存。</p><div id="history-list">正在读取…</div></section>
+  </main>
+  <footer>保留棋盘、部件及选定地标 · 海洋单色 · 无路线 · 虫洞尚未配对</footer>
+  <script src="app.js" type="module"></script>
+  <noscript>需要启用 JavaScript 才能在浏览器内解析地图。</noscript>
+</body>
+</html>

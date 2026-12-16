@@ -1,0 +1,322 @@
+{
+  "verified_resource_version": "0.0.1.463",
+  "modulus": 397078258383909,
+  "generator": 2,
+  "group_exponent": 30510753840,
+  "order_factors": [
+    2,
+    3,
+    5,
+    7,
+    149,
+    13543
+  ],
+  "tile_size": 4,
+  "terrain_names": {
+    "2097152": "TEST_TILE",
+    "1": "IMPASSABLE",
+    "2": "ROAD",
+    "3": "ROCKY",
+    "4": "DIRT",
+    "5": "SAVANNA",
+    "6": "GRASS",
+    "7": "FOREST",
+    "8": "MARSH",
+    "9": "WEB",
+    "10": "WOODFLOOR",
+    "11": "CARPET",
+    "12": "CHECKER",
+    "13": "CAVE",
+    "14": "FUNGUS",
+    "15": "SINKHOLE",
+    "16": "UNDERROCK",
+    "17": "MUD",
+    "18": "BRICK",
+    "19": "BRICK_GLOW",
+    "20": "TILES",
+    "21": "TILES_GLOW",
+    "22": "TRIM",
+    "23": "TRIM_GLOW",
+    "24": "FUNGUSRED",
+    "25": "FUNGUSGREEN",
+    "30": "DECIDUOUS",
+    "31": "DESERT_DIRT",
+    "32": "SCALE",
+    "33": "LAVAARENA_FLOOR",
+    "34": "LAVAARENA_TRIM",
+    "35": "QUAGMIRE_PEATFOREST",
+    "36": "QUAGMIRE_PARKFIELD",
+    "37": "QUAGMIRE_PARKSTONE",
+    "38": "QUAGMIRE_GATEWAY",
+    "39": "QUAGMIRE_SOIL",
+    "41": "QUAGMIRE_CITYSTONE",
+    "42": "PEBBLEBEACH",
+    "43": "METEOR",
+    "44": "SHELLBEACH",
+    "45": "ARCHIVE",
+    "46": "FUNGUSMOON",
+    "47": "FARMING_SOIL",
+    "48": "ROPE_BRIDGE",
+    "70": "BEACH",
+    "71": "HOMEREDTREE",
+    "72": "CATCOOMANVILLAGE",
+    "73": "HOMEDUCKWEED",
+    "74": "CATCOOMAN_LAWN",
+    "75": "CATCOOMAN_SAVANNA",
+    "76": "SQUARE_RED",
+    "77": "SQUARE_YELLOW",
+    "78": "SQUARE_BROWN",
+    "81": "SQUARE_BROWN_SHOULDER",
+    "82": "CATCOOMAN_LAWN_SHOULDER",
+    "83": "ROAD_SHOULDER",
+    "84": "STONEFLOOR",
+    "85": "CATCOOMAN_ROAD",
+    "86": "CATCOOMAN_ROAD_SHOULDER",
+    "87": "CATCOOMAN_DECIDUOUS",
+    "88": "CATCOOMAN_MUD",
+    "89": "CAMP_PATH",
+    "90": "GROUND_BOSS",
+    "91": "GROUND_CAMP",
+    "92": "GROUND_CAMP01",
+    "93": "GROUND_ICE",
+    "94": "GROUND_SHOP",
+    "95": "CHESSBOARD_BLACK",
+    "96": "CHESSBOARD_WHITE",
+    "97": "GROUND_ENTRANCE01",
+    "98": "GROUND_ENTRANCE02",
+    "99": "WRECK_TURF_01",
+    "100": "WRECK_TURF_02",
+    "101": "WRECK_TURF_03",
+    "102": "WRECK_TURF_04",
+    "103": "GROUND_GRASS_RL",
+    "104": "HOMEGREENGRASS",
+    "105": "HOMERUG01",
+    "106": "HOMERUG02",
+    "107": "HOMERUG03",
+    "108": "HOMERUG04",
+    "109": "HOMESTONE01",
+    "110": "HOMESTONE02",
+    "111": "HOMEWOOD",
+    "112": "HOMEYELLOWGRASS",
+    "113": "ICEFIELD",
+    "114": "CRANE_ROAD",
+    "115": "CHERRY_TURF",
+    "116": "RHOMBUSBRICK",
+    "117": "PALACEBRICK",
+    "118": "LUXURYBRICK",
+    "119": "BROWNBRICK",
+    "120": "MYSTERIOUSBRICK",
+    "121": "MOSSYSTONE",
+    "122": "VICTORIA01",
+    "129": "VICTORIA02",
+    "130": "VICTORIA03",
+    "131": "VICTORIA04",
+    "132": "VICTORIA05",
+    "133": "GREENFLOWER",
+    "134": "GREENLEAF",
+    "135": "PINKFLOWER",
+    "136": "PURPLEGROUND",
+    "137": "SKYGROUND",
+    "138": "MEW_AY",
+    "139": "PublicGround01",
+    "140": "PublicGround02",
+    "141": "PublicGround03",
+    "142": "PublicGround04",
+    "143": "PublicGround05",
+    "144": "PublicGround07",
+    "145": "NO_PICTURE",
+    "146": "OCEAN_ICE",
+    "147": "RIFT_MOON",
+    "148": "MONKEY_GROUND",
+    "149": "MONKEY_DOCK",
+    "165": "HOMEBAMBOO",
+    "166": "HOMEFLOWER",
+    "167": "HOMEGARDEN",
+    "168": "PEBBLE_FLOOR",
+    "169": "GEAR_FLOOR",
+    "170": "CIRCUSMAP01",
+    "180": "WATER_HOT_SPRING",
+    "201": "OCEAN_COASTAL",
+    "202": "OCEAN_COASTAL_SHORE",
+    "203": "OCEAN_SWELL",
+    "204": "OCEAN_ROUGH",
+    "205": "OCEAN_BRINEPOOL",
+    "206": "OCEAN_BRINEPOOL_SHORE",
+    "207": "OCEAN_HAZARDOUS",
+    "208": "OCEAN_RED1",
+    "209": "OCEAN_RED2",
+    "210": "OCEAN_RED3",
+    "230": "OCEAN_WATERLOG"
+  },
+  "palette": {
+    "1": "#283741",
+    "2": "#b5a184",
+    "3": "#9d9a82",
+    "4": "#a09067",
+    "5": "#c6b26c",
+    "6": "#7a9b54",
+    "7": "#416b4c",
+    "8": "#57546b",
+    "10": "#b69471",
+    "11": "#b96069",
+    "12": "#ddd4be",
+    "30": "#a07b46",
+    "31": "#c4a174",
+    "42": "#9fb8b5",
+    "43": "#707d83",
+    "44": "#d7c391",
+    "75": "#a6a576",
+    "78": "#b69a80",
+    "81": "#b69a80",
+    "82": "#87a66f",
+    "84": "#9a9c9a",
+    "87": "#7c8870",
+    "88": "#817560",
+    "93": "#c0e6ed",
+    "112": "#cab477",
+    "113": "#c7e5e7",
+    "114": "#a2c6ce",
+    "135": "#b17cad",
+    "201": "#347481",
+    "202": "#4e99a0",
+    "203": "#28566b",
+    "204": "#1a3d54",
+    "205": "#386275",
+    "207": "#233a50",
+    "230": "#406965"
+  },
+  "selected": {
+    "sculpture_knight": {
+      "label": "骑士雕像",
+      "group": "chess"
+    },
+    "sculpture_knightbody": {
+      "label": "骑士雕像",
+      "group": "chess"
+    },
+    "sculpture_bishop": {
+      "label": "主教雕像",
+      "group": "chess"
+    },
+    "sculpture_bishopbody": {
+      "label": "主教雕像",
+      "group": "chess"
+    },
+    "sculpture_rook": {
+      "label": "战车雕像",
+      "group": "chess"
+    },
+    "sculpture_rookbody": {
+      "label": "战车雕像",
+      "group": "chess"
+    },
+    "sculpture_knighthead": {
+      "label": "骑士头部",
+      "group": "part"
+    },
+    "sculpture_bishophead": {
+      "label": "主教头部",
+      "group": "part"
+    },
+    "sculpture_rooknose": {
+      "label": "战车鼻子",
+      "group": "part"
+    },
+    "knight_sp_sandbox": {
+      "label": "特殊骑士",
+      "group": "variant"
+    },
+    "bishop_sp_sandbox": {
+      "label": "特殊主教",
+      "group": "variant"
+    },
+    "tentacle_sp_sandbox": {
+      "label": "特殊触手",
+      "group": "variant"
+    },
+    "lightninggoat_sp": {
+      "label": "特殊电羊",
+      "group": "variant"
+    },
+    "beefalo_hard": {
+      "label": "强化牛",
+      "group": "variant"
+    },
+    "shark_sp_sandbox": {
+      "label": "特殊鲨鱼",
+      "group": "variant"
+    },
+    "worm_sp_sandbox": {
+      "label": "特殊蠕虫",
+      "group": "variant"
+    },
+    "frog_sp_sandbox": {
+      "label": "特殊青蛙",
+      "group": "variant"
+    },
+    "rocky_sp_sandbox": {
+      "label": "特殊石虾",
+      "group": "variant"
+    },
+    "tallbird_sp_sandbox": {
+      "label": "特殊高脚鸟",
+      "group": "variant"
+    },
+    "damagedrook_hard": {
+      "label": "强化损坏战车",
+      "group": "variant"
+    },
+    "chester_eyebone": {
+      "label": "切斯特眼骨",
+      "group": "poi"
+    },
+    "giantflower_sandbox": {
+      "label": "巨型花",
+      "group": "poi"
+    },
+    "stagehand": {
+      "label": "舞台之手",
+      "group": "poi"
+    },
+    "beequeenhive_sandbox": {
+      "label": "蜂后蜂巢",
+      "group": "poi"
+    },
+    "hermithouse_construction1": {
+      "label": "隐士之家",
+      "group": "poi"
+    },
+    "multiplayer_portal": {
+      "label": "入口",
+      "group": "entry"
+    },
+    "pigking": {
+      "label": "猪王",
+      "group": "poi"
+    },
+    "cave_entrance": {
+      "label": "地洞",
+      "group": "poi"
+    },
+    "wormhole": {
+      "label": "虫洞",
+      "group": "poi"
+    },
+    "oasislake": {
+      "label": "绿洲湖",
+      "group": "poi"
+    },
+    "resurrectionstone": {
+      "label": "复活石",
+      "group": "poi"
+    },
+    "statueglommer": {
+      "label": "格罗姆雕像",
+      "group": "poi"
+    },
+    "walrus_camp": {
+      "label": "海象营地",
+      "group": "poi"
+    }
+  }
+}

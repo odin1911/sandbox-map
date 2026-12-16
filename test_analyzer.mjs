@@ -1,0 +1,56 @@
+// Optional development checks: node test_analyzer.mjs. Node is not needed by users.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {deflateSync} from 'node:zlib';
+import {test} from 'node:test';
+import {fields, rc4, reassemble, inflate, terrain, readConnections, selectEntities, uniqueWorlds, extractMaps, markerGroups} from './analyzer.mjs';
+const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+const sample = await readFile(new URL('assets/example.pcap',import.meta.url));
+const expected = JSON.parse(await readFile(new URL('assets/example-expected.json',import.meta.url)));
+const bytes = (...items) => Uint8Array.from(items);
+
+test('RC4 known vector and 64-bit protobuf integers', () => {
+  assert.equal(Buffer.from(rc4(Buffer.from('Key'),Buffer.from('Plaintext'))).toString('hex'),'bbf316e8d940af0ad3');
+  assert.equal(fields(bytes(8,128,128,128,128,128,128,128,128,16)).get(1),1n<<60n);
+  assert.throws(()=>fields(bytes(10,5,1)),/截断/);
+});
+test('TCP reorder, matching overlaps, conflicts and gaps', () => {
+  assert.equal(Buffer.from(reassemble(new Map([[103,Buffer.from('def')],[100,Buffer.from('abcd')],[102,Buffer.from('cdef')]]))).toString(),'abcdef');
+  assert.throws(()=>reassemble(new Map([[100,Buffer.from('abcd')],[102,Buffer.from('XX')]])),/冲突/);
+  assert.equal(Buffer.from(reassemble(new Map([[100,Buffer.from('ab')],[105,Buffer.from('late')]]))).toString(),'ab');
+});
+test('PCAP truncation and unsupported input reject', () => {
+  assert.throws(()=>readConnections(sample.subarray(0,20)),/文件头/);
+  assert.throws(()=>readConnections(sample.subarray(0,sample.length-1)),/截断/);
+  assert.throws(()=>readConnections(new Uint8Array(24)),/经典 PCAP/);
+});
+test('Native deflate validates truncation; terrain and coordinates validate', async () => {
+  const compressed=deflateSync(Buffer.from('map data'));
+  assert.equal(Buffer.from(await inflate(compressed)).toString(),'map data');
+  await assert.rejects(()=>inflate(compressed.subarray(0,compressed.length-2)));
+  const raw=bytes(86,82,83,78,2,0,2,0,6,0,201,0,7,0,8,0);
+  assert.deepEqual(Array.from(terrain(raw,profile).tiles),[6,201,7,8]);
+  assert.throws(()=>terrain(raw.subarray(0,10),profile));
+  assert.throws(()=>selectEntities({pigking:[{x:NaN,z:0}]},50,50,profile),/坐标无效/);
+  assert.equal(selectEntities({pigking:[{x:0,z:0,exist:0}],frog:[{x:0,z:0}]},50,50,profile).selected.length,0);
+});
+test('Distinct rooms with same map id; re-entry keeps latest at first position', () => {
+  const result=uniqueWorlds([{mapid:1,room_key:'a',value:1},{mapid:1,room_key:'b',value:2},{mapid:1,room_key:'a',value:3}]);
+  assert.deepEqual(result.map(m=>[m.value,m.complete_visits]),[[3,2],[2,1]]);
+  assert.equal(uniqueWorlds([{mapid:1},{mapid:1}]).length,2);
+});
+test('Synthetic end-to-end capture exactly matches Python terrain/entities/groups', async () => {
+  const result=await extractMaps(sample,profile);
+  assert.equal(result.map_count,2);
+  result.maps.forEach((model,i)=>{
+    for(const key of ['mapid','width','height'])assert.equal(model[key],expected[i][key]);
+    const hash=createHash('sha256').update(JSON.stringify(Array.from(model.tiles))).digest('hex');
+    assert.equal(hash,expected[i].tiles_json_sha256);
+    assert.deepEqual(model.entities,expected[i].entities);
+    assert.deepEqual(markerGroups(model.entities),expected[i].markers);
+    assert.equal(model.complete_visits,1);
+    assert.equal(Object.hasOwn(model,'room_key'),false);
+  });
+  await assert.rejects(()=>extractMaps(sample.subarray(0,24),profile),/完整地图/);
+});
