@@ -49,7 +49,7 @@ function dataURL(blob) {
 async function exportHTML(record) {
   const images = await Promise.all(record.maps.map(map => dataURL(map.png)));
   const cards = record.maps.map((map, i) => `<section><h2>第 ${i+1} 张 · 沙盒 ${escapeHTML(map.mapid)}</h2><p>${map.markers} 个标记</p><button onclick="this.nextElementSibling.classList.toggle('zoom')">放大 / 适应屏幕</button><div class="viewer"><img alt="地图 ${i+1}" src="${images[i]}"></div></section>`).join('');
-  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>沙盒地图结果</title><style>body{background:#101d29;color:#e7eff3;font:16px system-ui;max-width:1100px;margin:auto;padding:16px}section{margin:24px 0}button{padding:12px;margin-bottom:12px}.viewer{overflow:auto;max-height:80vh}.viewer img{display:block;width:100%;max-width:none}.viewer.zoom img{width:2172px}</style><h1>${record.maps.length} 张沙盒地图</h1><p>${escapeHTML(record.filename)} · ${escapeHTML(new Date(record.created).toLocaleString())}</p>${cards}</html>`;
+  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>沙盒地图结果</title><style>body{background:#101d29;color:#e7eff3;font:16px system-ui;max-width:1100px;margin:auto;padding:16px}section{margin:24px 0}button{padding:12px;margin-bottom:12px}.viewer{overflow:auto;max-height:80vh}.viewer img{display:block;width:100%;max-width:none}.viewer.zoom img{width:auto}</style><h1>${record.maps.length} 张沙盒地图</h1><p>${escapeHTML(record.filename)} · ${escapeHTML(new Date(record.created).toLocaleString())}</p>${cards}</html>`;
   download(new Blob([html], {type:'text/html;charset=utf-8'}), `地图结果-${record.id}.html`);
 }
 function showRecord(record) {

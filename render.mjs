@@ -5,8 +5,9 @@ export async function renderMap(model, profile, index) {
   requireValue(markers.length <= 200, '重点超过 200 个，请减少标记类型');
   const bg = '#101d29', fg = '#e7eff3', muted = '#aac0cd', ocean = '#264c60';
   const scale = 1412 / Math.max(w, h), pw = Math.round(w * scale), ph = Math.round(h * scale);
-  const left = 65, top = 155, side = left + pw + 45, height = Math.max(top + ph + 120, 230 + markers.length * 49);
-  const canvas = document.createElement('canvas'); canvas.width = side + 650; canvas.height = height;
+  const left = 65, top = 155, columns = Math.max(1, Math.floor(pw / 350));
+  const legendTop = top + ph + 35, height = legendTop + 52 + Math.ceil(markers.length / columns) * 34 + 85;
+  const canvas = document.createElement('canvas'); canvas.width = left + pw + left; canvas.height = height;
   const ctx = canvas.getContext('2d'); requireValue(ctx, '浏览器不支持 Canvas 2D 绘图');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const tiles = document.createElement('canvas'); tiles.width = w; tiles.height = h;
@@ -68,13 +69,11 @@ export async function renderMap(model, profile, index) {
   }
   text(`沙盒 ${model.mapid} · 重点地图 · 第 ${index} 张`, left, 28, 39, fg);
   text('棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
-  text('重点位置（世界 X / Z）', side, top, 27, fg);
-  let y = top + 52;
-  for (const p of markers) {
+  text('重点位置', left, legendTop, 27, fg);
+  markers.forEach((p, i) => {
     const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : '#77dfcc';
-    text(p.marker + ' ' + p.label, side, y, 21, color);
-    text(`(${p.x.toFixed(2)}, ${p.z.toFixed(2)})`, side + 330, y + 2, 19, muted); y += 49;
-  }
+    text(p.marker + ' ' + p.label, left + (i % columns) * pw / columns, legendTop + 52 + Math.floor(i / columns) * 34, 20, color);
+  });
   text('星形：棋盘/雕像；大菱形：可疑大理石。生物位置非实时，武器任务对应尚未核对。', left, height - 57, 22, muted);
   const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('浏览器无法导出图片')), 'image/png'));
   canvas.width = canvas.height = 1;
