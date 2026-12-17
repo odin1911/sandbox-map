@@ -43,11 +43,13 @@ test('paired wormholes show stable reciprocal destination marker numbers', () =>
   ];
   const marked = visibleMarkers(holes,['wormhole']);
   assert.deepEqual(marked.map(p=>[p.marker,p.partnerMarker,p.label]),[
-    ['W1','W2','虫洞 ↔ W2'],['W2','W1','虫洞 ↔ W1']
+    ['W-A1','W-A2','虫洞 ↔ W-A2'],['W-A2','W-A1','虫洞 ↔ W-A1']
   ]);
   assert.deepEqual(visibleMarkers([...holes].reverse(),['wormhole']),marked);
   assert.deepEqual(visibleMarkers(holes,[]),[]);
   assert.equal(holes[0].label,'虫洞');
+  assert.equal(marked[0].color,marked[1].color);
+  assert.equal(marked[0].pairGroup,'A');
 });
 
 test('preview does not encode PNG; PNG rendering releases the canvas on success and failure', async () => {
@@ -76,4 +78,15 @@ test('preview does not encode PNG; PNG rendering releases the canvas on success 
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;
   }
+});
+
+test('pair colors and group labels stay distinct from chess and unpaired wormholes',()=>{
+  const holes=Array.from({length:6},(_,i)=>({prefab:'wormhole',group:'wormhole',label:'虫洞',id:String(i+1),target:String(i%2 ? i : i+2),x:i*8,z:0}));
+  const input=[...holes,{prefab:'wormhole',group:'wormhole',label:'虫洞',x:90,z:0},{prefab:'sculpture',group:'chess',label:'棋盘',x:0,z:40}];
+  const all=visibleMarkers(input),paired=all.filter(p=>p.pairGroup);
+  assert.equal(new Set(all.map(p=>p.marker)).size,all.length);
+  assert.equal(new Set(paired.map(p=>p.color)).size,3);
+  for(const group of ['A','B','C']) {const pair=paired.filter(p=>p.pairGroup===group);assert.equal(pair.length,2);assert.equal(pair[0].color,pair[1].color);}
+  assert.deepEqual(visibleMarkers(input,['wormhole']),all.filter(p=>p.group==='wormhole'));
+  assert.equal(all.find(p=>p.x===90).label,'虫洞');
 });

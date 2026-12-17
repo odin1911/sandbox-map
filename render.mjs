@@ -7,6 +7,16 @@ export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi'
     return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W'}[p.group] + counts[p.group]};
   });
   const targets = wormholeTargets(markers);
+  const pairColors = ['#8ec5ff','#ffa66b','#c9a0ff','#8be0a4','#ff94c2','#eee083','#75dcdf','#efb9a5'];
+  const groupName = n => (n >= 26 ? groupName(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + n % 26);
+  let pair = 0;
+  for (const p of markers) {
+    const target = targets.get(p);
+    if (!target || p.pairGroup) continue;
+    const name = groupName(pair), color = pairColors[pair % pairColors.length]; pair++;
+    Object.assign(p, {marker:`W-${name}1`,pairGroup:name,color});
+    Object.assign(target, {marker:`W-${name}2`,pairGroup:name,color});
+  }
   return markers.filter(p => categories.includes(p.group === 'part' ? 'chess' : p.group)).map(p =>
     targets.has(p) ? {...p, partnerMarker:targets.get(p).marker, label:`${p.label} ↔ ${targets.get(p).marker}`} : p);
 }
@@ -53,7 +63,7 @@ export function drawMap(model, profile, index, categories) {
   const dots = markers.map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
   for (const p of markers) {
     const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group), size = important ? 27 : 20;
-    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? '#8ec5ff' : '#77dfcc';
+    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : '#77dfcc';
     font(size); const bw = ctx.measureText(label).width + 20, bh = size + 16; let placement;
     outer: for (let radius = 28; radius < 620; radius += 18) for (const angle of [0, 45, -45, 90, -90, 135, -135, 180]) {
       const lx = px + radius * Math.cos(angle * Math.PI / 180), ly = py + radius * Math.sin(angle * Math.PI / 180);
@@ -62,7 +72,7 @@ export function drawMap(model, profile, index, categories) {
       if (taken.some(b => overlap(bb, b)) || dots.some(b => overlap(bb, b))) continue;
       placement = {lx, ly, bb}; break outer;
     }
-    requireValue(placement, '标签过密无法自动排布，请减少标记类型');
+    if (!placement) { canvas.width = canvas.height = 1; throw new Error('标签过密无法自动排布，请减少标记类型'); }
     taken.push(placement.bb); jobs.push({p, px, py, important, size, label, color, ...placement});
   }
   for (const j of jobs) { line(j.px, j.py, j.lx, j.ly, bg, 5); line(j.px, j.py, j.lx, j.ly, j.color, j.important ? 2 : 1); }
@@ -80,7 +90,7 @@ export function drawMap(model, profile, index, categories) {
   text('棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
   if (markers.length) text('重点位置', left, legendTop, 27, fg);
   markers.forEach((p, i) => {
-    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? '#8ec5ff' : '#77dfcc';
+    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : '#77dfcc';
     text(p.marker + ' ' + p.label, left + (i % columns) * pw / columns, legendTop + 52 + Math.floor(i / columns) * 34, 20, color);
   });
   text('星形：棋盘/雕像；大菱形：可疑大理石。生物位置非实时，武器任务对应尚未核对。', left, height - 57, 22, muted);
