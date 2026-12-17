@@ -317,6 +317,10 @@
     "walrus_camp": {
       "label": "海象营地",
       "group": "poi"
+    },
+    "moonbase": {
+      "label": "月台",
+      "group": "poi"
     }
   }
 }

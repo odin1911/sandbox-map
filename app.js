@@ -1,4 +1,4 @@
-import {renderMap, drawMap, canvasToPNG} from './render.mjs?v=20261217-wormholes';
+import {renderMap, drawMap, canvasToPNG} from './render.mjs?v=20261217-moonbase';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -144,8 +144,8 @@ async function initialize() {
   $('#retry').hidden = true; status('正在准备轻量 JS 解析器和中文字体…');
   try {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
-    const response = await fetch('profile.json?v=20261217-wormholes'); if (!response.ok) throw new Error('配置加载失败'); const loadedProfile = await response.json();
-    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261217-wormholes)'); await font.load(); document.fonts.add(font); profile = loadedProfile;
+    const response = await fetch('profile.json?v=20261217-moonbase'); if (!response.ok) throw new Error('配置加载失败'); const loadedProfile = await response.json();
+    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261217-moonbase)'); await font.load(); document.fonts.add(font); profile = loadedProfile;
     status('准备完成。可先运行内置示例，再选择自己的 PCAP。');
   } catch(error) { profile = null; status('环境准备失败：'+error.message); $('#retry').hidden = false; }
   buttons();
@@ -160,7 +160,7 @@ async function run(file) {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261217-wormholes',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261217-moonbase',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {
@@ -193,7 +193,7 @@ async function run(file) {
 $('#capture-form').onsubmit = event => { event.preventDefault(); const file=$('#capture').files[0];if(file)run(file); };
 $('#sample').onclick = async () => {
   if(busy || redrawing)return;
-  try { const response=await fetch('assets/example.pcap?v=20261217-wormholes');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap')); }
+  try { const response=await fetch('assets/example.pcap?v=20261217-moonbase');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap')); }
   catch(error) {status(error.message);}
 };
 $('#cancel').onclick = () => { generation++; abortCurrent?.();abortCurrent=null;activeWorker?.terminate();activeWorker=null;busy=false;buttons();status('已取消本次处理，可重新选择文件。'); };

@@ -48,10 +48,13 @@ test('Synthetic end-to-end capture exactly matches Python terrain/entities/group
     const hash=createHash('sha256').update(JSON.stringify(Array.from(model.tiles))).digest('hex');
     assert.equal(hash,expected[i].tiles_json_sha256);
     // Keep the original Python fixture as a check of unchanged positions and grouping.
-    const legacy = model.entities.map(({id,target,...p}) => p.prefab === 'wormhole' ? {...p,group:'poi'} : p);
+    const legacy = model.entities.filter(p=>p.prefab!=='moonbase').map(({id,target,...p}) => p.prefab === 'wormhole' ? {...p,group:'poi'} : p);
     assert.deepEqual(legacy,expected[i].entities);
     assert.deepEqual(markerGroups(legacy),expected[i].markers);
     assert.equal(model.complete_visits,1);
+    const moons=model.entities.filter(p=>p.prefab==='moonbase');
+    assert.equal(moons.length,1); assert.equal(moons[0].label,'月台'); assert.equal(moons[0].group,'poi');
+    assert.equal(markerGroups(model.entities).length,expected[i].markers.length+1);
     assert.equal(wormholeTargets(model.entities).size,8);
     assert.equal(Object.hasOwn(model,'room_key'),false);
   });
