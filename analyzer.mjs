@@ -190,6 +190,27 @@ export function terrain(raw, profile) {
   for (let i = 0; i < tiles.length; i++) { tiles[i] = raw[8 + 2 * i]; requireValue(Object.hasOwn(profile.terrain_names, tiles[i]), `发现未知地形编号 ${tiles[i]}`); }
   return {width, height, tiles};
 }
+function wormholeId(value) {
+  if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? String(value) : null;
+  if (typeof value === 'string' && /^[0-9]{1,20}$/.test(value) && BigInt(value) > 0n) return BigInt(value).toString();
+  return null;
+}
+
+export function wormholeTargets(entities) {
+  const holes = entities.filter(p => p.prefab === 'wormhole'), byId = new Map(), duplicates = new Set(), targets = new Map();
+  for (const hole of holes) {
+    const id = wormholeId(hole.id);
+    if (!id) continue;
+    if (byId.has(id)) duplicates.add(id);
+    byId.set(id, hole);
+  }
+  for (const hole of holes) {
+    const id = wormholeId(hole.id), targetId = wormholeId(hole.target), target = byId.get(targetId);
+    if (id && target && id !== targetId && !duplicates.has(id) && !duplicates.has(targetId) && wormholeId(target.target) === id) targets.set(hole, target);
+  }
+  return targets;
+}
+
 export function selectEntities(entities, width, height, profile) {
   requireValue(entities && !Array.isArray(entities) && typeof entities === 'object' && Object.values(entities).every(Array.isArray), '实体数据不是预期字典结构');
   const selected = [], missing = {};
@@ -201,7 +222,13 @@ export function selectEntities(entities, width, height, profile) {
       const {x, z} = entity;
       requireValue(typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z), '实体坐标无效');
       requireValue(x / 4 + Math.floor(width / 2) >= 0 && x / 4 + Math.floor(width / 2) < width && z / 4 + Math.floor(height / 2) >= 0 && z / 4 + Math.floor(height / 2) < height, '实体坐标超出地形范围');
-      selected.push({prefab, label: rule.label, group: rule.group, x, z});
+      const point = {prefab, label: rule.label, group: rule.group, x, z};
+      if (prefab === 'wormhole') {
+        const id = wormholeId(entity.id), target = wormholeId(entity.data?.teleporter?.target);
+        if (id) point.id = id;
+        if (target) point.target = target;
+      }
+      selected.push(point);
     }
   }
   return {selected, missing};
@@ -271,6 +298,6 @@ export function markerGroups(entities) {
     result.push({label: group.length > 1 ? `棋盘 · ${group.length} 座雕像` : group[0].label, group: 'chess',
       x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length, members: group});
   }
-  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4};
+  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5};
   return result.sort((a, b) => order[a.group] - order[b.group] || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || a.x - b.x || a.z - b.z);
 }

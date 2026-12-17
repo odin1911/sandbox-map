@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {deflateSync} from 'node:zlib';
 import {test} from 'node:test';
-import {fields, rc4, reassemble, inflate, terrain, readConnections, selectEntities, uniqueWorlds, extractMaps, markerGroups} from './analyzer.mjs';
+import {fields, rc4, reassemble, inflate, terrain, readConnections, selectEntities, uniqueWorlds, extractMaps, markerGroups, wormholeTargets} from './analyzer.mjs';
 const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
 const sample = await readFile(new URL('assets/example.pcap',import.meta.url));
 const expected = JSON.parse(await readFile(new URL('assets/example-expected.json',import.meta.url)));
@@ -47,10 +47,37 @@ test('Synthetic end-to-end capture exactly matches Python terrain/entities/group
     for(const key of ['mapid','width','height'])assert.equal(model[key],expected[i][key]);
     const hash=createHash('sha256').update(JSON.stringify(Array.from(model.tiles))).digest('hex');
     assert.equal(hash,expected[i].tiles_json_sha256);
-    assert.deepEqual(model.entities,expected[i].entities);
-    assert.deepEqual(markerGroups(model.entities),expected[i].markers);
+    // Keep the original Python fixture as a check of unchanged positions and grouping.
+    const legacy = model.entities.map(({id,target,...p}) => p.prefab === 'wormhole' ? {...p,group:'poi'} : p);
+    assert.deepEqual(legacy,expected[i].entities);
+    assert.deepEqual(markerGroups(legacy),expected[i].markers);
     assert.equal(model.complete_visits,1);
+    assert.equal(wormholeTargets(model.entities).size,8);
     assert.equal(Object.hasOwn(model,'room_key'),false);
   });
   await assert.rejects(()=>extractMaps(sample.subarray(0,24),profile),/完整地图/);
+});
+
+test('wormhole IDs and targets survive selection without unrelated component data', () => {
+  const selected = selectEntities({wormhole:[
+    {id:11,x:0,z:0,data:{teleporter:{target:22},inventory:{secret:'omit'}}},
+    {id:'22',x:4,z:0,data:{teleporter:{target:'011'}}},
+    {id:33,x:8,z:0,exist:0,data:{teleporter:{target:11}}}
+  ]},50,50,profile).selected;
+  assert.equal(selected.length,2);
+  assert.equal(selected[0].group,'wormhole');
+  assert.equal(selected[0].id,'11'); assert.equal(selected[0].target,'22');
+  assert.equal(selected[1].target,'11');
+  assert.equal(Object.hasOwn(selected[0],'data'),false);
+  assert.equal(wormholeTargets(selected).get(selected[0]),selected[1]);
+  assert.equal(wormholeTargets(selected).get(selected[1]),selected[0]);
+});
+
+test('missing, one-way, self, duplicate and unsafe wormhole IDs never guess a link', () => {
+  const hole=(id,target)=>({prefab:'wormhole',id,target});
+  for (const holes of [
+    [hole(undefined,undefined)], [hole(1,2)], [hole(1,2),hole(2,3)],
+    [hole(1,1)], [hole(1,2),hole(1,2),hole(2,1)],
+    [hole(Number.MAX_SAFE_INTEGER+1,2),hole(2,Number.MAX_SAFE_INTEGER+1)]
+  ]) assert.equal(wormholeTargets(holes).size,0);
 });

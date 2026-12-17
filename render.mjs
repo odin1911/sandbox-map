@@ -1,12 +1,23 @@
-import {markerGroups, requireValue} from './analyzer.mjs';
+import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261217-wormholes';
 
-export async function renderMap(model, profile, index) {
-  const markers = markerGroups(model.entities), w = model.width, h = model.height;
+export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry']) {
+  const counts = {};
+  const markers = markerGroups(entities.map(p => p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
+    counts[p.group] = (counts[p.group] || 0) + 1;
+    return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W'}[p.group] + counts[p.group]};
+  });
+  const targets = wormholeTargets(markers);
+  return markers.filter(p => categories.includes(p.group === 'part' ? 'chess' : p.group)).map(p =>
+    targets.has(p) ? {...p, partnerMarker:targets.get(p).marker, label:`${p.label} ↔ ${targets.get(p).marker}`} : p);
+}
+
+export function drawMap(model, profile, index, categories) {
+  const markers = visibleMarkers(model.entities, categories), w = model.width, h = model.height;
   requireValue(markers.length <= 200, '重点超过 200 个，请减少标记类型');
   const bg = '#101d29', fg = '#e7eff3', muted = '#aac0cd', ocean = '#264c60';
   const scale = 1412 / Math.max(w, h), pw = Math.round(w * scale), ph = Math.round(h * scale);
   const left = 65, top = 155, columns = Math.max(1, Math.floor(pw / 350));
-  const legendTop = top + ph + 35, height = legendTop + 52 + Math.ceil(markers.length / columns) * 34 + 85;
+  const legendTop = top + ph + 35, height = legendTop + (markers.length ? 52 + Math.ceil(markers.length / columns) * 34 : 0) + 85;
   const canvas = document.createElement('canvas'); canvas.width = left + pw + left; canvas.height = height;
   const ctx = canvas.getContext('2d'); requireValue(ctx, '浏览器不支持 Canvas 2D 绘图');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -38,13 +49,11 @@ export async function renderMap(model, profile, index) {
     ctx.fillStyle = important ? '#382c15' : bg; ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
     ctx.strokeStyle = color; ctx.lineWidth = important ? 3 : 1; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
   }
-  const taken = [], jobs = [], counts = {};
+  const taken = [], jobs = [];
   const dots = markers.map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
   for (const p of markers) {
     const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group), size = important ? 27 : 20;
-    counts[p.group] = (counts[p.group] || 0) + 1;
-    p.marker = {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M'}[p.group] + counts[p.group];
-    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : '#77dfcc';
+    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? '#8ec5ff' : '#77dfcc';
     font(size); const bw = ctx.measureText(label).width + 20, bh = size + 16; let placement;
     outer: for (let radius = 28; radius < 620; radius += 18) for (const angle of [0, 45, -45, 90, -90, 135, -135, 180]) {
       const lx = px + radius * Math.cos(angle * Math.PI / 180), ly = py + radius * Math.sin(angle * Math.PI / 180);
@@ -69,13 +78,21 @@ export async function renderMap(model, profile, index) {
   }
   text(`沙盒 ${model.mapid} · 重点地图 · 第 ${index} 张`, left, 28, 39, fg);
   text('棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
-  text('重点位置', left, legendTop, 27, fg);
+  if (markers.length) text('重点位置', left, legendTop, 27, fg);
   markers.forEach((p, i) => {
-    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : '#77dfcc';
+    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? '#8ec5ff' : '#77dfcc';
     text(p.marker + ' ' + p.label, left + (i % columns) * pw / columns, legendTop + 52 + Math.floor(i / columns) * 34, 20, color);
   });
   text('星形：棋盘/雕像；大菱形：可疑大理石。生物位置非实时，武器任务对应尚未核对。', left, height - 57, 22, muted);
-  const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('浏览器无法导出图片')), 'image/png'));
-  canvas.width = canvas.height = 1;
-  return {mapid: model.mapid, dimensions: [w, h], markers: markers.length, selected_records: model.entities.length, complete_visits: model.complete_visits, png};
+  return {mapid: model.mapid, dimensions: [w, h], markers: markers.length, selected_records: model.entities.length, complete_visits: model.complete_visits, canvas};
+}
+
+export function canvasToPNG(canvas) {
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('浏览器无法导出图片')), 'image/png'));
+}
+
+export async function renderMap(model, profile, index, categories) {
+  const {canvas, ...metadata} = drawMap(model, profile, index, categories);
+  try { return {...metadata, png: await canvasToPNG(canvas)}; }
+  finally { canvas.width = canvas.height = 1; }
 }

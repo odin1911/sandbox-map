@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>手机浏览器地图工具</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261217-wormholes">
 </head>
 <body>
   <header><span class="tag">浏览器内处理 · 无需上传</span><h1>抓包在手机里，地图也在手机里</h1>
@@ -28,10 +28,10 @@
       <p class="muted">内置示例使用合成协议数据，不含账号或原始会话。示例成功后，再选自己的抓包确认手机性能。</p>
     </section>
     <section id="result" hidden aria-label="本次结果"></section>
-    <section class="card" id="history"><h2>本机历史</h2><p class="muted">只保存在当前浏览器，不自动同步到其他设备。建议下载 HTML 留存。</p><div id="history-list">正在读取…</div></section>
+    <section class="card" id="history"><h2>本机历史</h2><p class="muted">仅保留最近 10 次生成记录，一次多张地图算一次；超出的旧记录、图片及绘图数据自动清理。新历史打开后可切换显示分类。只保存在当前浏览器，重要结果请保存 PNG 留存。</p><div id="history-list">正在读取…</div></section>
   </main>
-  <footer>保留棋盘、部件及选定地标 · 海洋单色 · 无路线 · 虫洞尚未配对</footer>
-  <script src="app.js" type="module"></script>
+  <footer>海洋单色 · 无路线 · 虫洞编号互指表示配对；缺少链接信息时只显示位置</footer>
+  <script src="app.js?v=20261217-wormholes" type="module"></script>
   <noscript>需要启用 JavaScript 才能在浏览器内解析地图。</noscript>
 </body>
 </html>
