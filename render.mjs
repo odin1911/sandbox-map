@@ -1,12 +1,12 @@
-import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261218-category-help';
+import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261218-oasis';
 
 const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree"]);
 
-const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "oasislake", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox"]);
+const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox"]);
 
 export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'resource', 'boss', 'turret', 'panflute']) {
   const counts = {};
-  const markers = markerGroups(entities.map(p => bossPrefabs.has(p.prefab) ? {...p, group:'boss'} : resourcePrefabs.has(p.prefab) ? {...p, group:'resource'} : p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
+  const markers = markerGroups(entities.map(p => p.prefab === 'oasislake' ? {...p, group:'poi'} : bossPrefabs.has(p.prefab) ? {...p, group:'boss'} : resourcePrefabs.has(p.prefab) ? {...p, group:'resource'} : p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
     counts[p.group] = (counts[p.group] || 0) + 1;
     return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', resource:'R', boss:'B', turret:'L', panflute:'F'}[p.group] + counts[p.group]};
   });

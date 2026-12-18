@@ -1,5 +1,5 @@
-import {drawMap, canvasToPNG} from './render.mjs?v=20261218-category-help';
-import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261218-category-help';
+import {drawMap, canvasToPNG} from './render.mjs?v=20261218-oasis';
+import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261218-oasis';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -83,7 +83,7 @@ async function showRecord(record, fromHistory = false) {
     section.append(element('p','这条历史将按当前显示规则重绘；原有记录和生成时间保留。','muted'));
   if (fromHistory && (record.dataVersion ?? 1) < 2) section.append(element('p','旧历史未保存树人守卫和海草；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 3) section.append(element('p','已有的眼骨、舞台之手、格罗姆雕像、海象营地和复活石已归入资源点；曼德拉草和活木树需重新选择原 PCAP 生成。','muted'));
-  if (fromHistory && editable && (record.dataVersion ?? 1) < 4) section.append(element('p','巨型花、蜂后蜂巢和绿洲湖已归入 boss点位；新增 Boss 刷新点和麋鹿鹅巢区需重新选择原 PCAP 生成。','muted'));
+  if (fromHistory && editable && (record.dataVersion ?? 1) < 4) section.append(element('p','巨型花和蜂后蜂巢已归入 boss点位；新增 Boss 刷新点和麋鹿鹅巢区需重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 5) section.append(element('p','旧历史未保存眼球炮塔；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 6) section.append(element('p','旧历史未保存排箫；请重新选择原 PCAP 生成。','muted'));
   const {fieldset:filters,controls} = categoryControls('显示内容（所有地图）',selected,editable); filters.id = 'map-filters';
@@ -95,7 +95,8 @@ async function showRecord(record, fromHistory = false) {
   const notes = {
     chess:'附近雕像合并为棋盘标记，散落部件单独显示。',
     resource:'活木树也称完全正常的树。',
-    boss:'绿洲湖与蚁狮刷新点分别标记；刷新点和巢区不代表 Boss 当时已出现。',
+    poi:'绿洲湖与 boss点位中的蚁狮刷新点分别标记。',
+    boss:'刷新点和巢区不代表 Boss 当时已出现。',
     wormhole:'确认配对后，两端使用相同颜色和组字母并互指；没有链接信息时只标位置，不猜测配对。',
     treeguard:'邻近个体共用带数量的标签，各个位置点仍保留。',
     waterplant:'指海中的 waterplant，不包括普通海带；邻近个体共用数量标签，各个位置点仍保留。',
@@ -192,9 +193,9 @@ export async function initialize() {
   const controller = new AbortController(); let timeout;
   try {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
-    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261218-category-help)');
+    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261218-oasis)');
     const [loadedProfile] = await Promise.race([
-      Promise.all([fetch('profile.json?v=20261218-category-help',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
+      Promise.all([fetch('profile.json?v=20261218-oasis',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
       new Promise((_,reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('配置或字体加载超时，请检查网络后重试。')); },15000); })
     ]);
     document.fonts.add(font); profile = loadedProfile;
@@ -213,7 +214,7 @@ async function run(file, source = 'capture') {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261218-category-help',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261218-oasis',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {
@@ -247,7 +248,7 @@ async function run(file, source = 'capture') {
 $('#capture-form').onsubmit = event => { event.preventDefault(); const file=$('#capture').files[0];if(file)run(file); };
 $('#sample').onclick = async () => {
   if(busy || redrawing)return;
-  try { const response=await fetch('assets/example.pcap?v=20261218-category-help');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap'),'sample'); }
+  try { const response=await fetch('assets/example.pcap?v=20261218-oasis');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap'),'sample'); }
   catch(error) {status(error.message);}
 };
 $('#cancel').onclick = () => { generation++; abortCurrent?.();abortCurrent=null;activeWorker?.terminate();activeWorker=null;busy=false;buttons();status('已取消本次处理，可重新选择文件。'); };

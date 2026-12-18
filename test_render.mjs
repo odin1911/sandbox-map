@@ -126,7 +126,7 @@ test('resource switch includes seven prefabs, migrates old landmarks and keeps o
 });
 
 
-test('boss switch migrates three landmarks and preserves distinct oasis and antlion points', async () => {
+test('boss switch migrates landmarks while oasis remains a landmark in new and old records', async () => {
   const {selectEntities} = await import('./analyzer.mjs');
   const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
   const prefabs = ['giantflower_sandbox','beequeenhive_sandbox','oasislake','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox'];
@@ -134,15 +134,17 @@ test('boss switch migrates three landmarks and preserves distinct oasis and antl
   raw.oasislake=[{x:172.06,z:-27.94}]; raw.antlion_spawner=[{x:180,z:-96}];
   const input = selectEntities(raw,353,353,profile).selected, old=input.map(p=>prefabs.includes(p.prefab)?{...p,group:'poi'}:p), before=structuredClone(old);
   const all=visibleMarkers(input), bosses=visibleMarkers(input,['boss']);
-  assert.equal(bosses.length,7); assert.deepEqual(new Set(bosses.map(p=>p.prefab)),new Set(prefabs));
+  assert.equal(bosses.length,6); assert.deepEqual(new Set(bosses.map(p=>p.prefab)),new Set(prefabs.filter(p=>p!=='oasislake')));
   assert.ok(bosses.every(p=>p.group==='boss' && p.marker.startsWith('B')));
   assert.deepEqual(visibleMarkers(old,['boss']),bosses); assert.deepEqual(old,before);
-  assert.deepEqual(visibleMarkers(input,['poi']).map(p=>p.prefab),['pigking']);
+  assert.deepEqual(new Set(visibleMarkers(input,['poi']).map(p=>p.prefab)),new Set(['pigking','oasislake']));
+  const oldBoss = input.map(p=>p.prefab==='oasislake'?{...p,group:'boss'}:p), oldBefore=structuredClone(oldBoss);
+  assert.deepEqual(visibleMarkers(oldBoss),all); assert.deepEqual(oldBoss,oldBefore);
   assert.deepEqual(visibleMarkers(input,['resource']).map(p=>p.prefab),['chester_eyebone']);
   assert.deepEqual(bosses,all.filter(p=>p.group==='boss')); assert.equal(new Set(all.map(p=>p.marker)).size,all.length);
-  const oasis=bosses.find(p=>p.prefab==='oasislake'),antlion=bosses.find(p=>p.prefab==='antlion_spawner');
+  const oasis=all.find(p=>p.prefab==='oasislake'),antlion=bosses.find(p=>p.prefab==='antlion_spawner');
   assert.notEqual(oasis.marker,antlion.marker); assert.equal(oasis.x,172.06); assert.equal(antlion.z,-96);
-  assert.ok(visibleMarkers(entities,['boss']).every(p=>['giantflower_sandbox','beequeenhive_sandbox','oasislake'].includes(p.prefab)));
+  assert.ok(visibleMarkers(entities,['boss']).every(p=>['giantflower_sandbox','beequeenhive_sandbox'].includes(p.prefab)));
 });
 
 
