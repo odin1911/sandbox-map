@@ -5,7 +5,7 @@ let profile, activeWorker, abortCurrent, busy = false, redrawing = false, genera
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
 function status(message) { $('#status').textContent = message; log(message); }
 function buttons() {
-  $('#analyze').disabled = $('#sample').disabled = busy || redrawing || !profile;
+  $('#analyze').disabled = $('#sample').disabled = $('#sample-cave').disabled = busy || redrawing || !profile;
   document.querySelectorAll('.map-filters').forEach(filters => { filters.disabled = busy || redrawing || !profile || filters.dataset.editable !== 'true'; });
   document.querySelectorAll('.map-retry').forEach(button => { button.disabled = busy || redrawing || !profile; });
   document.querySelectorAll('.map-save').forEach(button => { button.disabled = busy || redrawing || button.dataset.ready !== 'true'; });
@@ -58,7 +58,7 @@ function download(blob, filename) {
   const url = URL.createObjectURL(blob), anchor = element('a'); anchor.href = url; anchor.download = filename;
   document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草'],['turret','眼球炮塔'],['panflute','排箫']];
+const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草'],['turret','眼球炮塔'],['panflute','排箫'],['ruins','远古遗迹'],['cavecamp','地下聚落']];
 function categoryControls(title, selected, editable = true) {
   const fieldset = element('fieldset', undefined, 'map-filters'); fieldset.dataset.editable = String(editable);
   fieldset.append(element('legend',title));
@@ -86,21 +86,24 @@ async function showRecord(record, fromHistory = false) {
   if (fromHistory && editable && (record.dataVersion ?? 1) < 4) section.append(element('p','巨型花和蜂后蜂巢已归入 boss点位；新增 Boss 刷新点和麋鹿鹅巢区需重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 5) section.append(element('p','旧历史未保存眼球炮塔；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 6) section.append(element('p','旧历史未保存排箫；请重新选择原 PCAP 生成。','muted'));
+  if (fromHistory && editable && (record.dataVersion ?? 1) < 7) section.append(element('p','旧历史未保存洞穴新增实体（远古遗迹、地下聚落等）；请重新选择原 PCAP 生成。','muted'));
   const {fieldset:filters,controls} = categoryControls('显示内容（所有地图）',selected,editable); filters.id = 'map-filters';
   const filterStatus = element('p', editable ? '切换仅重绘地图；保存 PNG 对应当前显示内容。' : '这条旧历史只有图片，无法切换分类。请重新选择原 PCAP 生成。', 'muted');
   filterStatus.setAttribute('role','status'); section.append(filters,filterStatus);
   const help = element('details',undefined,'category-help'), definitions = element('dl');
-  help.append(element('summary','分类内容说明（11 类）'));
+  help.append(element('summary','分类内容说明（13 类）'));
   help.append(element('p','以下是当前支持识别的内容，不代表每张地图都有。位置以抓包时为准；旧历史缺少的实体需重新解析原 PCAP。','muted'));
   const notes = {
     chess:'附近雕像合并为棋盘标记，散落部件单独显示。',
     resource:'活木树也称完全正常的树。',
     poi:'绿洲湖与 boss点位中的蚁狮刷新点分别标记。',
     boss:'刷新点和巢区不代表 Boss 当时已出现。',
-    wormhole:'确认配对后，两端使用相同颜色和组字母并互指；没有链接信息时只标位置，不猜测配对。',
+    wormhole:'确认配对后，两端使用相同颜色和组字母并互指；没有链接信息时只标位置，不猜测配对。含地下大触手传送。',
     treeguard:'邻近个体共用带数量的标签，各个位置点仍保留。',
     waterplant:'指海中的 waterplant，不包括普通海带；邻近个体共用数量标签，各个位置点仍保留。',
-    panflute:'逐支标记，不表示现在仍未被拾取。'
+    panflute:'逐支标记，不表示现在仍未被拾取。',
+    ruins:'含远古箱子、远古雕像与发条生物；嫌标记较密时可单独取消勾选。',
+    cavecamp:'兔人房与穴居猴桶各自按邻近位置合并标签，各个位置点仍保留。'
   };
   for (const [group,title] of categories) {
     const names = [...new Set(Object.values(profile.selected).filter(item => (item.group === 'part' ? 'chess' : item.group) === group).map(item => item.label))];
@@ -246,10 +249,15 @@ async function run(file, source = 'capture') {
   finally { clearTimeout(timeout); if (id === generation) { abortCurrent=null;activeWorker?.terminate();activeWorker=null;busy=false;buttons(); } }
 }
 $('#capture-form').onsubmit = event => { event.preventDefault(); const file=$('#capture').files[0];if(file)run(file); };
-$('#sample').onclick = async () => {
-  if(busy || redrawing)return;
-  try { const response=await fetch('assets/example.pcap?v=20261218-oasis');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap'),'sample'); }
-  catch(error) {status(error.message);}
-};
+async function runSample(path, filename) {
+  if (busy || redrawing) return;
+  try {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error('示例文件加载失败');
+    await run(new File([await response.blob()], filename), 'sample');
+  } catch (error) { status(error.message); }
+}
+$('#sample').onclick = () => runSample('assets/example.pcap?v=20261218-oasis', '内置合成示例-地上.pcap');
+$('#sample-cave').onclick = () => runSample('assets/example-cave.pcap?v=20261218-oasis', '内置合成示例-地下.pcap');
 $('#cancel').onclick = () => { generation++; abortCurrent?.();abortCurrent=null;activeWorker?.terminate();activeWorker=null;busy=false;buttons();status('已取消本次处理，可重新选择文件。'); };
 log('浏览器：'+navigator.userAgent);

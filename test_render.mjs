@@ -160,3 +160,30 @@ for (const [prefab,group,label,prefix] of [['lightturret','turret','眼球炮塔
     assert.equal(visibleMarkers(entities,[group]).length,0);
   });
 }
+
+test('cave ruins, cavecamp clustering and tentacle teleporter pairing work independently', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const input = selectEntities({
+    pandoraschest: [{x: 0, z: 0}],
+    bishop_nightmare: [{x: 20, z: 0}],
+    rabbithouse: [{x: 40, z: 0}, {x: 48, z: 0}],
+    monkeybarrel: [{x: 44, z: 4}],
+    tentacle_pillar_hole: [
+      {id: 101, x: -40, z: 0, data: {teleporter: {target: 102}}},
+      {id: 102, x: 80, z: 0, data: {teleporter: {target: 101}}},
+    ],
+  }, 200, 200, profile).selected;
+  const ruins = visibleMarkers(input, ['ruins']);
+  assert.equal(ruins.length, 2);
+  assert.ok(ruins.every(p => p.marker.startsWith('U')));
+  const camps = visibleMarkers(input, ['cavecamp']);
+  assert.equal(camps.length, 2);
+  assert.equal(camps.find(p => p.members[0].prefab === 'rabbithouse').members.length, 2);
+  assert.equal(camps.find(p => p.members[0].prefab === 'monkeybarrel').members.length, 1);
+  assert.ok(camps.every(p => p.marker.startsWith('K')));
+  const holes = visibleMarkers(input, ['wormhole']);
+  assert.equal(holes.length, 2);
+  assert.equal(holes[0].partnerMarker, holes[1].marker);
+  assert.equal(holes[1].partnerMarker, holes[0].marker);
+});

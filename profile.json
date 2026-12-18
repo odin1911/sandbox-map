@@ -129,6 +129,11 @@
     "147": "RIFT_MOON",
     "148": "MONKEY_GROUND",
     "149": "MONKEY_DOCK",
+    "151": "CAVE_EXT_151",
+    "154": "CAVE_EXT_154",
+    "155": "CAVE_EXT_155",
+    "156": "CAVE_EXT_156",
+    "163": "CAVE_EXT_163",
     "165": "HOMEBAMBOO",
     "166": "HOMEFLOWER",
     "167": "HOMEGARDEN",
@@ -160,11 +165,23 @@
     "10": "#b69471",
     "11": "#b96069",
     "12": "#ddd4be",
+    "13": "#6b6661",
+    "14": "#4d647d",
+    "15": "#5c7a52",
+    "16": "#5a585c",
+    "17": "#6e5c49",
+    "18": "#806b57",
+    "20": "#736454",
+    "22": "#5e5347",
+    "24": "#7d4e54",
+    "25": "#4b735a",
     "30": "#a07b46",
     "31": "#c4a174",
     "42": "#9fb8b5",
     "43": "#707d83",
     "44": "#d7c391",
+    "45": "#66707a",
+    "46": "#5b7382",
     "75": "#a6a576",
     "78": "#b69a80",
     "81": "#b69a80",
@@ -173,10 +190,17 @@
     "87": "#7c8870",
     "88": "#817560",
     "93": "#c0e6ed",
+    "95": "#3d4247",
+    "96": "#aeb5bc",
     "112": "#cab477",
     "113": "#c7e5e7",
     "114": "#a2c6ce",
     "135": "#b17cad",
+    "151": "#5c6870",
+    "154": "#4f5d66",
+    "155": "#666e75",
+    "156": "#48545c",
+    "163": "#59646b",
     "201": "#347481",
     "202": "#4e99a0",
     "203": "#28566b",
@@ -361,6 +385,110 @@
     "panflute": {
       "label": "排箫",
       "group": "panflute"
+    },
+    "cave_exit": {
+      "label": "洞穴出口",
+      "group": "entry"
+    },
+    "ark_portal_sandbox": {
+      "label": "沙盒方舟门",
+      "group": "entry"
+    },
+    "ark_portal": {
+      "label": "方舟传送门",
+      "group": "entry"
+    },
+    "tentacle_pillar_hole": {
+      "label": "大触手洞",
+      "group": "wormhole"
+    },
+    "tentacle_pillar": {
+      "label": "大触手柱",
+      "group": "wormhole"
+    },
+    "toadstool_cap": {
+      "label": "毒菌蟾蜍",
+      "group": "boss"
+    },
+    "atrium_gate": {
+      "label": "远古大门",
+      "group": "boss"
+    },
+    "minotaur_ruinsrespawner_inst": {
+      "label": "远古守护者",
+      "group": "boss"
+    },
+    "lamassu_spawner": {
+      "label": "拉玛苏",
+      "group": "boss"
+    },
+    "ancient_altar": {
+      "label": "远古伪科学站",
+      "group": "poi"
+    },
+    "ancient_altar_broken": {
+      "label": "损坏伪科学站",
+      "group": "poi"
+    },
+    "archive_orchestrina_main": {
+      "label": "档案馆乐器",
+      "group": "poi"
+    },
+    "archive_portal": {
+      "label": "档案馆传送门",
+      "group": "poi"
+    },
+    "sacred_chest": {
+      "label": "远古圣箱",
+      "group": "poi"
+    },
+    "moleshop1": {
+      "label": "鼹鼠商店",
+      "group": "poi"
+    },
+    "hutch_fishbowl": {
+      "label": "星空",
+      "group": "resource"
+    },
+    "grotto_pool_big": {
+      "label": "大月池",
+      "group": "resource"
+    },
+    "pandoraschest": {
+      "label": "华丽箱子",
+      "group": "ruins"
+    },
+    "ruins_statue_mage": {
+      "label": "远古法师雕像",
+      "group": "ruins"
+    },
+    "ruins_statue_head": {
+      "label": "远古头部雕像",
+      "group": "ruins"
+    },
+    "ruins_statue_mage_nogem": {
+      "label": "无宝石法师雕像",
+      "group": "ruins"
+    },
+    "bishop_nightmare": {
+      "label": "发条主教",
+      "group": "ruins"
+    },
+    "knight_nightmare": {
+      "label": "发条骑士",
+      "group": "ruins"
+    },
+    "rook_nightmare": {
+      "label": "发条战车",
+      "group": "ruins"
+    },
+    "rabbithouse": {
+      "label": "兔人房",
+      "group": "cavecamp"
+    },
+    "monkeybarrel": {
+      "label": "穴居猴桶",
+      "group": "cavecamp"
     }
   }
 }

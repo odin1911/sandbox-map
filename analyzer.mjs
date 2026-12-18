@@ -187,7 +187,8 @@ export function terrain(raw, profile) {
   const data = view(raw), width = data.getUint16(4, true), height = data.getUint16(6, true);
   requireValue(width * height > 0 && width * height <= 4000000 && raw.length >= 8 + 2 * width * height, '地形尺寸或长度异常');
   const tiles = new Uint16Array(width * height);
-  for (let i = 0; i < tiles.length; i++) { tiles[i] = raw[8 + 2 * i]; requireValue(Object.hasOwn(profile.terrain_names, tiles[i]), `发现未知地形编号 ${tiles[i]}`); }
+  // Allow unmapped terrain IDs (e.g. new cave/event tiles) so render.mjs falls back to its default color.
+  for (let i = 0; i < tiles.length; i++) tiles[i] = raw[8 + 2 * i];
   return {width, height, tiles};
 }
 function wormholeId(value) {
@@ -196,8 +197,10 @@ function wormholeId(value) {
   return null;
 }
 
+const TELEPORTER_PREFABS = new Set(['wormhole', 'tentacle_pillar_hole', 'tentacle_pillar']);
+
 export function wormholeTargets(entities) {
-  const holes = entities.filter(p => p.prefab === 'wormhole'), byId = new Map(), duplicates = new Set(), targets = new Map();
+  const holes = entities.filter(p => TELEPORTER_PREFABS.has(p.prefab)), byId = new Map(), duplicates = new Set(), targets = new Map();
   for (const hole of holes) {
     const id = wormholeId(hole.id);
     if (!id) continue;
@@ -223,7 +226,7 @@ export function selectEntities(entities, width, height, profile) {
       requireValue(typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z), '实体坐标无效');
       requireValue(x / 4 + Math.floor(width / 2) >= 0 && x / 4 + Math.floor(width / 2) < width && z / 4 + Math.floor(height / 2) >= 0 && z / 4 + Math.floor(height / 2) < height, '实体坐标超出地形范围');
       const point = {prefab, label: rule.label, group: rule.group, x, z};
-      if (prefab === 'wormhole') {
+      if (TELEPORTER_PREFABS.has(prefab)) {
         const id = wormholeId(entity.id), target = wormholeId(entity.data?.teleporter?.target);
         if (id) point.id = id;
         if (target) point.target = target;
@@ -290,17 +293,21 @@ export async function extractMaps(bytes, profile, progress = () => {}) {
 }
 
 export function markerGroups(entities) {
-  const result = entities.filter(p => !['chess','waterplant','treeguard'].includes(p.group)).map(p => ({...p}));
-  for (const [kind, distance] of [['chess',32],['waterplant',48],['treeguard',32]]) {
+  const groupedKinds = ['chess', 'waterplant', 'treeguard', 'cavecamp'];
+  const result = entities.filter(p => !groupedKinds.includes(p.group)).map(p => ({...p}));
+  for (const [kind, distance] of [['chess', 32], ['waterplant', 48], ['treeguard', 32], ['cavecamp', 32]]) {
     const pending = entities.filter(p => p.group === kind).map(p => ({...p}));
-    if (kind !== 'chess') pending.sort((a,b) => a.x-b.x || a.z-b.z);
+    if (kind !== 'chess') pending.sort((a, b) => a.prefab.localeCompare(b.prefab) || a.x - b.x || a.z - b.z);
     while (pending.length) {
       const group = [pending.shift()];
-      for (const p of [...pending]) if (group.every(q => Math.hypot(p.x-q.x,p.z-q.z) <= distance)) { group.push(p); pending.splice(pending.indexOf(p),1); }
+      for (const p of [...pending]) {
+        if (kind !== 'chess' && p.prefab !== group[0].prefab) continue;
+        if (group.every(q => Math.hypot(p.x - q.x, p.z - q.z) <= distance)) { group.push(p); pending.splice(pending.indexOf(p), 1); }
+      }
       const label = group.length > 1 ? (kind === 'chess' ? `棋盘 · ${group.length} 座雕像` : `${group[0].label} ×${group.length}`) : group[0].label;
-      result.push({label,group:kind,x:group.reduce((sum,p)=>sum+p.x,0)/group.length,z:group.reduce((sum,p)=>sum+p.z,0)/group.length,members:group});
+      result.push({label, group: kind, x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length, members: group});
     }
   }
-  const order = {chess:0,part:1,poi:2,entry:3,variant:4,wormhole:5,treeguard:6,waterplant:7,resource:8,boss:9,turret:10,panflute:11};
-  return result.sort((a,b)=>order[a.group]-order[b.group] || (a.label<b.label?-1:a.label>b.label?1:0) || a.x-b.x || a.z-b.z);
+  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5, treeguard: 6, waterplant: 7, resource: 8, boss: 9, turret: 10, panflute: 11, ruins: 12, cavecamp: 13};
+  return result.sort((a, b) => order[a.group] - order[b.group] || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || a.x - b.x || a.z - b.z);
 }

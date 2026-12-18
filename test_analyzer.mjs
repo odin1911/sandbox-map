@@ -31,6 +31,8 @@ test('Native deflate validates truncation; terrain and coordinates validate', as
   await assert.rejects(()=>inflate(compressed.subarray(0,compressed.length-2)));
   const raw=bytes(86,82,83,78,2,0,2,0,6,0,201,0,7,0,8,0);
   assert.deepEqual(Array.from(terrain(raw,profile).tiles),[6,201,7,8]);
+  const withUnknown=new Uint8Array(raw); withUnknown[8]=163;
+  assert.deepEqual(Array.from(terrain(withUnknown,profile).tiles),[163,201,7,8]);
   assert.throws(()=>terrain(raw.subarray(0,10),profile));
   assert.throws(()=>selectEntities({pigking:[{x:NaN,z:0}]},50,50,profile),/坐标无效/);
   assert.equal(selectEntities({pigking:[{x:0,z:0,exist:0}],frog:[{x:0,z:0}]},50,50,profile).selected.length,0);
