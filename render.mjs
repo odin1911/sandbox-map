@@ -1,10 +1,14 @@
-import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261217-wormholes';
+import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261218-boss';
 
-export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry']) {
+const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree"]);
+
+const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "oasislake", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox"]);
+
+export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'resource', 'boss']) {
   const counts = {};
-  const markers = markerGroups(entities.map(p => p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
+  const markers = markerGroups(entities.map(p => bossPrefabs.has(p.prefab) ? {...p, group:'boss'} : resourcePrefabs.has(p.prefab) ? {...p, group:'resource'} : p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
     counts[p.group] = (counts[p.group] || 0) + 1;
-    return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W'}[p.group] + counts[p.group]};
+    return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', resource:'R', boss:'B'}[p.group] + counts[p.group]};
   });
   const targets = wormholeTargets(markers);
   const pairColors = ['#8ec5ff','#ffa66b','#c9a0ff','#8be0a4','#ff94c2','#eee083','#75dcdf','#efb9a5'];
@@ -60,12 +64,13 @@ export function drawMap(model, profile, index, categories) {
     ctx.strokeStyle = color; ctx.lineWidth = important ? 3 : 1; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
   }
   const taken = [], jobs = [];
-  const dots = markers.map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
+  const points = p => ['waterplant','treeguard'].includes(p.group) ? p.members : [p];
+  const dots = markers.flatMap(points).map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
   for (const p of markers) {
     const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group), size = important ? 27 : 20;
-    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : '#77dfcc';
+    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : '#77dfcc';
     font(size); const bw = ctx.measureText(label).width + 20, bh = size + 16; let placement;
-    outer: for (let radius = 28; radius < 620; radius += 18) for (const angle of [0, 45, -45, 90, -90, 135, -135, 180]) {
+    outer: for (let radius = 28; radius < Math.hypot(pw, ph); radius += 18) for (const angle of [0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90, 112.5, -112.5, 135, -135, 157.5, -157.5, 180]) {
       const lx = px + radius * Math.cos(angle * Math.PI / 180), ly = py + radius * Math.sin(angle * Math.PI / 180);
       const bb = [lx - bw / 2, ly - bh / 2, lx + bw / 2, ly + bh / 2];
       if (bb[0] < left + 2 || bb[2] > left + pw - 2 || bb[1] < top + 2 || bb[3] > top + ph - 2) continue;
@@ -84,16 +89,18 @@ export function drawMap(model, profile, index, categories) {
       polygon(Array.from({length: 10}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = 17 * (i % 2 ? .45 : 1); return [px + Math.cos(a) * r, py + Math.sin(a) * r]; }), color);
     } else if (p.group === 'part') {
       circle(px, py, 15, color); polygon([[px, py - 10], [px + 10, py], [px, py + 10], [px - 10, py]], color);
-    } else polygon([[px, py - 5], [px + 5, py], [px, py + 5], [px - 5, py]], color);
+    } else for (const point of points(p)) {
+      const [x,y] = xy(point); polygon([[x,y-5],[x+5,y],[x,y+5],[x-5,y]],color);
+    }
   }
   text(`沙盒 ${model.mapid} · 重点地图 · 第 ${index} 张`, left, 28, 39, fg);
   text('棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
   if (markers.length) text('重点位置', left, legendTop, 27, fg);
   markers.forEach((p, i) => {
-    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : '#77dfcc';
+    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : '#77dfcc';
     text(p.marker + ' ' + p.label, left + (i % columns) * pw / columns, legendTop + 52 + Math.floor(i / columns) * 34, 20, color);
   });
-  text('星形：棋盘/雕像；大菱形：可疑大理石。生物位置非实时，武器任务对应尚未核对。', left, height - 57, 22, muted);
+  text('星形：棋盘/雕像；大菱形：可疑大理石。海草与树人按群标注、保留每个位置点；生物位置非实时。', left, height - 57, 22, muted);
   return {mapid: model.mapid, dimensions: [w, h], markers: markers.length, selected_records: model.entities.length, complete_visits: model.complete_visits, canvas};
 }
 

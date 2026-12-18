@@ -268,19 +268,19 @@
     },
     "chester_eyebone": {
       "label": "切斯特眼骨",
-      "group": "poi"
+      "group": "resource"
     },
     "giantflower_sandbox": {
       "label": "巨型花",
-      "group": "poi"
+      "group": "boss"
     },
     "stagehand": {
       "label": "舞台之手",
-      "group": "poi"
+      "group": "resource"
     },
     "beequeenhive_sandbox": {
       "label": "蜂后蜂巢",
-      "group": "poi"
+      "group": "boss"
     },
     "hermithouse_construction1": {
       "label": "隐士之家",
@@ -304,23 +304,55 @@
     },
     "oasislake": {
       "label": "绿洲湖",
-      "group": "poi"
+      "group": "boss"
     },
     "resurrectionstone": {
       "label": "复活石",
-      "group": "poi"
+      "group": "resource"
     },
     "statueglommer": {
       "label": "格罗姆雕像",
-      "group": "poi"
+      "group": "resource"
     },
     "walrus_camp": {
       "label": "海象营地",
-      "group": "poi"
+      "group": "resource"
     },
     "moonbase": {
       "label": "月台",
       "group": "poi"
+    },
+    "leif": {
+      "label": "树人守卫",
+      "group": "treeguard"
+    },
+    "waterplant": {
+      "label": "海草",
+      "group": "waterplant"
+    },
+    "mandrake_planted": {
+      "label": "曼德拉草",
+      "group": "resource"
+    },
+    "livingtree": {
+      "label": "活木树",
+      "group": "resource"
+    },
+    "dragonfly_spawner": {
+      "label": "龙蝇刷新点",
+      "group": "boss"
+    },
+    "antlion_spawner": {
+      "label": "蚁狮刷新点",
+      "group": "boss"
+    },
+    "crabking_spawner": {
+      "label": "帝王蟹刷新点",
+      "group": "boss"
+    },
+    "moose_nesting_ground_sandbox": {
+      "label": "麋鹿鹅巢区",
+      "group": "boss"
     }
   }
 }

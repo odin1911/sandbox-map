@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>手机浏览器地图工具</title>
-  <link rel="stylesheet" href="style.css?v=20261217-review">
+  <link rel="stylesheet" href="style.css?v=20261218-boss">
 </head>
 <body>
   <header><span class="tag">浏览器内处理 · 无需上传</span><h1>抓包在手机里，地图也在手机里</h1>
@@ -38,7 +38,7 @@
       const timer = setTimeout(() => {
         status.textContent = '加载等待已超过 15 秒，请检查网络或点击刷新重试。'; retry.hidden = false;
       },15000);
-      import('./app.js?v=20261217-review')
+      import('./app.js?v=20261218-boss')
         .then(app => app.initialize())
         .then(() => { retry.hidden = true; })
         .catch(error => {

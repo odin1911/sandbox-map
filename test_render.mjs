@@ -23,7 +23,7 @@ test('chess switch includes both boards and parts', () => {
 
 test('each other switch filters independently and preserves marker numbers', () => {
   const all = visibleMarkers(entities);
-  for (const group of ['variant','poi','wormhole','entry']) {
+  for (const group of ['variant','poi','wormhole','entry','resource','boss']) {
     assert.deepEqual(visibleMarkers(entities,[group]), all.filter(p => p.group === group));
   }
   assert.deepEqual(visibleMarkers(entities,[]), []);
@@ -89,4 +89,58 @@ test('pair colors and group labels stay distinct from chess and unpaired wormhol
   for(const group of ['A','B','C']) {const pair=paired.filter(p=>p.pairGroup===group);assert.equal(pair.length,2);assert.equal(pair[0].color,pair[1].color);}
   assert.deepEqual(visibleMarkers(input,['wormhole']),all.filter(p=>p.group==='wormhole'));
   assert.equal(all.find(p=>p.x===90).label,'虫洞');
+});
+
+
+test('sea weed grouping preserves every position, bounds clusters and keeps treeguards separately switchable', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const input = selectEntities({leif:[{x:0,z:0},{x:4,z:0}],waterplant:[{x:0,z:80},{x:10,z:80},{x:100,z:80}],bullkelp_plant:[{x:0,z:0}]},100,100,profile).selected;
+  const before = structuredClone(input), all = visibleMarkers(input);
+  const trees = visibleMarkers(input,['treeguard']), weeds = visibleMarkers(input,['waterplant']);
+  assert.equal(trees.length,1); assert.equal(trees[0].members.length,2); assert.equal(weeds.length,2);
+  assert.ok(trees.every(p=>p.label==='树人守卫 ×2' && p.marker.startsWith('T')));
+  assert.equal(weeds.flatMap(p=>p.members).length,3);
+  assert.ok(weeds.some(p=>p.label==='海草 ×2'));
+  for(const p of weeds) for(const a of p.members) for(const b of p.members) assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<=48);
+  assert.deepEqual(weeds,all.filter(p=>p.group==='waterplant'));
+  assert.deepEqual(visibleMarkers([...input].reverse()),all);
+  assert.deepEqual(input,before); assert.equal(new Set(all.map(p=>p.marker)).size,all.length);
+  assert.equal(visibleMarkers(entities,['treeguard','waterplant']).length,0);
+});
+
+
+test('resource switch includes seven prefabs, migrates old landmarks and keeps other categories intact', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const prefabs = ['chester_eyebone','stagehand','statueglommer','walrus_camp','mandrake_planted','resurrectionstone','livingtree'];
+  const input = selectEntities(Object.fromEntries([...prefabs,'pigking','moonbase','leif'].map((name,i)=>[name,[{x:i*4,z:0}]])),100,100,profile).selected;
+  const old = input.map(p=>prefabs.includes(p.prefab)?{...p,group:'poi'}:p), before = structuredClone(old);
+  const all = visibleMarkers(input), resources = visibleMarkers(input,['resource']);
+  assert.deepEqual(new Set(resources.map(p=>p.prefab)),new Set(prefabs));
+  assert.ok(resources.every(p=>p.group==='resource' && p.marker.startsWith('R')));
+  assert.deepEqual(visibleMarkers(old,['resource']),resources); assert.deepEqual(old,before);
+  assert.deepEqual(visibleMarkers(input,['poi']).map(p=>p.prefab).sort(),['moonbase','pigking']);
+  assert.deepEqual(resources,all.filter(p=>p.group==='resource')); assert.equal(new Set(all.map(p=>p.marker)).size,all.length);
+  assert.ok(visibleMarkers(entities,['resource']).every(p=>!['mandrake_planted','livingtree'].includes(p.prefab)));
+});
+
+
+test('boss switch migrates three landmarks and preserves distinct oasis and antlion points', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const prefabs = ['giantflower_sandbox','beequeenhive_sandbox','oasislake','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox'];
+  const raw = Object.fromEntries([...prefabs,'pigking','chester_eyebone'].map((name,i)=>[name,[{x:i*4,z:0}]]));
+  raw.oasislake=[{x:172.06,z:-27.94}]; raw.antlion_spawner=[{x:180,z:-96}];
+  const input = selectEntities(raw,353,353,profile).selected, old=input.map(p=>prefabs.includes(p.prefab)?{...p,group:'poi'}:p), before=structuredClone(old);
+  const all=visibleMarkers(input), bosses=visibleMarkers(input,['boss']);
+  assert.equal(bosses.length,7); assert.deepEqual(new Set(bosses.map(p=>p.prefab)),new Set(prefabs));
+  assert.ok(bosses.every(p=>p.group==='boss' && p.marker.startsWith('B')));
+  assert.deepEqual(visibleMarkers(old,['boss']),bosses); assert.deepEqual(old,before);
+  assert.deepEqual(visibleMarkers(input,['poi']).map(p=>p.prefab),['pigking']);
+  assert.deepEqual(visibleMarkers(input,['resource']).map(p=>p.prefab),['chester_eyebone']);
+  assert.deepEqual(bosses,all.filter(p=>p.group==='boss')); assert.equal(new Set(all.map(p=>p.marker)).size,all.length);
+  const oasis=bosses.find(p=>p.prefab==='oasislake'),antlion=bosses.find(p=>p.prefab==='antlion_spawner');
+  assert.notEqual(oasis.marker,antlion.marker); assert.equal(oasis.x,172.06); assert.equal(antlion.z,-96);
+  assert.ok(visibleMarkers(entities,['boss']).every(p=>['giantflower_sandbox','beequeenhive_sandbox','oasislake'].includes(p.prefab)));
 });

@@ -290,14 +290,17 @@ export async function extractMaps(bytes, profile, progress = () => {}) {
 }
 
 export function markerGroups(entities) {
-  const chess = entities.filter(p => p.group === 'chess').map(p => ({...p}));
-  const result = entities.filter(p => p.group !== 'chess').map(p => ({...p}));
-  while (chess.length) {
-    const group = [chess.shift()];
-    for (const p of [...chess]) if (group.every(q => Math.hypot(p.x - q.x, p.z - q.z) <= 32)) { group.push(p); chess.splice(chess.indexOf(p), 1); }
-    result.push({label: group.length > 1 ? `棋盘 · ${group.length} 座雕像` : group[0].label, group: 'chess',
-      x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length, members: group});
+  const result = entities.filter(p => !['chess','waterplant','treeguard'].includes(p.group)).map(p => ({...p}));
+  for (const [kind, distance] of [['chess',32],['waterplant',48],['treeguard',32]]) {
+    const pending = entities.filter(p => p.group === kind).map(p => ({...p}));
+    if (kind !== 'chess') pending.sort((a,b) => a.x-b.x || a.z-b.z);
+    while (pending.length) {
+      const group = [pending.shift()];
+      for (const p of [...pending]) if (group.every(q => Math.hypot(p.x-q.x,p.z-q.z) <= distance)) { group.push(p); pending.splice(pending.indexOf(p),1); }
+      const label = group.length > 1 ? (kind === 'chess' ? `棋盘 · ${group.length} 座雕像` : `${group[0].label} ×${group.length}`) : group[0].label;
+      result.push({label,group:kind,x:group.reduce((sum,p)=>sum+p.x,0)/group.length,z:group.reduce((sum,p)=>sum+p.z,0)/group.length,members:group});
+    }
   }
-  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5};
-  return result.sort((a, b) => order[a.group] - order[b.group] || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || a.x - b.x || a.z - b.z);
+  const order = {chess:0,part:1,poi:2,entry:3,variant:4,wormhole:5,treeguard:6,waterplant:7,resource:8,boss:9};
+  return result.sort((a,b)=>order[a.group]-order[b.group] || (a.label<b.label?-1:a.label>b.label?1:0) || a.x-b.x || a.z-b.z);
 }
