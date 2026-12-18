@@ -353,6 +353,14 @@
     "moose_nesting_ground_sandbox": {
       "label": "麋鹿鹅巢区",
       "group": "boss"
+    },
+    "lightturret": {
+      "label": "眼球炮塔",
+      "group": "turret"
+    },
+    "panflute": {
+      "label": "排箫",
+      "group": "panflute"
     }
   }
 }

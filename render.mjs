@@ -1,14 +1,14 @@
-import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261218-boss';
+import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261218-category-help';
 
 const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree"]);
 
 const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "oasislake", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox"]);
 
-export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'resource', 'boss']) {
+export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'resource', 'boss', 'turret', 'panflute']) {
   const counts = {};
   const markers = markerGroups(entities.map(p => bossPrefabs.has(p.prefab) ? {...p, group:'boss'} : resourcePrefabs.has(p.prefab) ? {...p, group:'resource'} : p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
     counts[p.group] = (counts[p.group] || 0) + 1;
-    return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', resource:'R', boss:'B'}[p.group] + counts[p.group]};
+    return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', resource:'R', boss:'B', turret:'L', panflute:'F'}[p.group] + counts[p.group]};
   });
   const targets = wormholeTargets(markers);
   const pairColors = ['#8ec5ff','#ffa66b','#c9a0ff','#8be0a4','#ff94c2','#eee083','#75dcdf','#efb9a5'];

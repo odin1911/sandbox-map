@@ -1,7 +1,7 @@
-import {renderMap} from './render.mjs?v=20261218-boss';
+import {renderMap} from './render.mjs?v=20261218-category-help';
 
-export const DATA_VERSION = 4;
-export const DRAWING_VERSION = 6;
+export const DATA_VERSION = 6;
+export const DRAWING_VERSION = 8;
 
 export function sourceLabel(source) {
   return source === 'sample' ? '内置示例' : source === 'capture' ? '我的抓包' : '来源未记录（旧历史）';

@@ -301,6 +301,6 @@ export function markerGroups(entities) {
       result.push({label,group:kind,x:group.reduce((sum,p)=>sum+p.x,0)/group.length,z:group.reduce((sum,p)=>sum+p.z,0)/group.length,members:group});
     }
   }
-  const order = {chess:0,part:1,poi:2,entry:3,variant:4,wormhole:5,treeguard:6,waterplant:7,resource:8,boss:9};
+  const order = {chess:0,part:1,poi:2,entry:3,variant:4,wormhole:5,treeguard:6,waterplant:7,resource:8,boss:9,turret:10,panflute:11};
   return result.sort((a,b)=>order[a.group]-order[b.group] || (a.label<b.label?-1:a.label>b.label?1:0) || a.x-b.x || a.z-b.z);
 }

@@ -1,5 +1,5 @@
-import {drawMap, canvasToPNG} from './render.mjs?v=20261218-boss';
-import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261218-boss';
+import {drawMap, canvasToPNG} from './render.mjs?v=20261218-category-help';
+import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261218-category-help';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -58,7 +58,7 @@ function download(blob, filename) {
   const url = URL.createObjectURL(blob), anchor = element('a'); anchor.href = url; anchor.download = filename;
   document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草']];
+const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草'],['turret','眼球炮塔'],['panflute','排箫']];
 function categoryControls(title, selected, editable = true) {
   const fieldset = element('fieldset', undefined, 'map-filters'); fieldset.dataset.editable = String(editable);
   fieldset.append(element('legend',title));
@@ -84,9 +84,28 @@ async function showRecord(record, fromHistory = false) {
   if (fromHistory && (record.dataVersion ?? 1) < 2) section.append(element('p','旧历史未保存树人守卫和海草；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 3) section.append(element('p','已有的眼骨、舞台之手、格罗姆雕像、海象营地和复活石已归入资源点；曼德拉草和活木树需重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 4) section.append(element('p','巨型花、蜂后蜂巢和绿洲湖已归入 boss点位；新增 Boss 刷新点和麋鹿鹅巢区需重新选择原 PCAP 生成。','muted'));
+  if (fromHistory && editable && (record.dataVersion ?? 1) < 5) section.append(element('p','旧历史未保存眼球炮塔；请重新选择原 PCAP 生成。','muted'));
+  if (fromHistory && editable && (record.dataVersion ?? 1) < 6) section.append(element('p','旧历史未保存排箫；请重新选择原 PCAP 生成。','muted'));
   const {fieldset:filters,controls} = categoryControls('显示内容（所有地图）',selected,editable); filters.id = 'map-filters';
   const filterStatus = element('p', editable ? '切换仅重绘地图；保存 PNG 对应当前显示内容。' : '这条旧历史只有图片，无法切换分类。请重新选择原 PCAP 生成。', 'muted');
   filterStatus.setAttribute('role','status'); section.append(filters,filterStatus);
+  const help = element('details',undefined,'category-help'), definitions = element('dl');
+  help.append(element('summary','分类内容说明（11 类）'));
+  help.append(element('p','以下是当前支持识别的内容，不代表每张地图都有。位置以抓包时为准；旧历史缺少的实体需重新解析原 PCAP。','muted'));
+  const notes = {
+    chess:'附近雕像合并为棋盘标记，散落部件单独显示。',
+    resource:'活木树也称完全正常的树。',
+    boss:'绿洲湖与蚁狮刷新点分别标记；刷新点和巢区不代表 Boss 当时已出现。',
+    wormhole:'确认配对后，两端使用相同颜色和组字母并互指；没有链接信息时只标位置，不猜测配对。',
+    treeguard:'邻近个体共用带数量的标签，各个位置点仍保留。',
+    waterplant:'指海中的 waterplant，不包括普通海带；邻近个体共用数量标签，各个位置点仍保留。',
+    panflute:'逐支标记，不表示现在仍未被拾取。'
+  };
+  for (const [group,title] of categories) {
+    const names = [...new Set(Object.values(profile.selected).filter(item => (item.group === 'part' ? 'chess' : item.group) === group).map(item => item.label))];
+    definitions.append(element('dt',title),element('dd',names.join('、')+'。'+(notes[group] || '')));
+  }
+  help.append(definitions); section.append(help);
   const views = record.maps.map((map,index) => {
     const card = element('article',undefined,'card'); card.append(element('h2',`第 ${index+1} 张 · 沙盒 ${map.mapid}`));
     const count = element('p',undefined,'muted'), error = element('p',undefined,'notice'); error.setAttribute('role','status');
@@ -173,9 +192,9 @@ export async function initialize() {
   const controller = new AbortController(); let timeout;
   try {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
-    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261218-boss)');
+    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261218-category-help)');
     const [loadedProfile] = await Promise.race([
-      Promise.all([fetch('profile.json?v=20261218-boss',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
+      Promise.all([fetch('profile.json?v=20261218-category-help',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
       new Promise((_,reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('配置或字体加载超时，请检查网络后重试。')); },15000); })
     ]);
     document.fonts.add(font); profile = loadedProfile;
@@ -194,7 +213,7 @@ async function run(file, source = 'capture') {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261218-boss',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261218-category-help',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {
@@ -228,7 +247,7 @@ async function run(file, source = 'capture') {
 $('#capture-form').onsubmit = event => { event.preventDefault(); const file=$('#capture').files[0];if(file)run(file); };
 $('#sample').onclick = async () => {
   if(busy || redrawing)return;
-  try { const response=await fetch('assets/example.pcap?v=20261218-boss');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap'),'sample'); }
+  try { const response=await fetch('assets/example.pcap?v=20261218-category-help');if(!response.ok)throw new Error('示例文件加载失败');await run(new File([await response.blob()],'内置合成示例.pcap'),'sample'); }
   catch(error) {status(error.message);}
 };
 $('#cancel').onclick = () => { generation++; abortCurrent?.();abortCurrent=null;activeWorker?.terminate();activeWorker=null;busy=false;buttons();status('已取消本次处理，可重新选择文件。'); };

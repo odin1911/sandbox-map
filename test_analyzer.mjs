@@ -48,19 +48,21 @@ test('Synthetic end-to-end capture exactly matches Python terrain/entities/group
     const hash=createHash('sha256').update(JSON.stringify(Array.from(model.tiles))).digest('hex');
     assert.equal(hash,expected[i].tiles_json_sha256);
     // Keep the original Python fixture as a check of unchanged positions and grouping.
-    const legacy = model.entities.filter(p=>!['moonbase','leif','waterplant','mandrake_planted','livingtree','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox'].includes(p.prefab)).map(({id,target,...p}) => p.prefab === 'wormhole' || ['resource','boss'].includes(p.group) ? {...p,group:'poi'} : p);
+    const legacy = model.entities.filter(p=>!['moonbase','leif','waterplant','mandrake_planted','livingtree','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox','lightturret','panflute'].includes(p.prefab)).map(({id,target,...p}) => p.prefab === 'wormhole' || ['resource','boss'].includes(p.group) ? {...p,group:'poi'} : p);
     assert.deepEqual(legacy,expected[i].entities);
     assert.deepEqual(markerGroups(legacy),expected[i].markers);
     assert.equal(model.complete_visits,1);
     const moons=model.entities.filter(p=>p.prefab==='moonbase');
     assert.equal(moons.length,1); assert.equal(moons[0].label,'月台'); assert.equal(moons[0].group,'poi');
-    assert.equal(markerGroups(model.entities.filter(p=>!['leif','waterplant','mandrake_planted','livingtree','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox'].includes(p.prefab))).length,expected[i].markers.length+1);
+    assert.equal(markerGroups(model.entities.filter(p=>!['leif','waterplant','mandrake_planted','livingtree','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox','lightturret','panflute'].includes(p.prefab))).length,expected[i].markers.length+1);
     assert.equal(model.entities.filter(p=>p.prefab==='leif').length,10);
     assert.equal(model.entities.filter(p=>p.prefab==='waterplant').length,162);
     assert.equal(model.entities.filter(p=>p.prefab==='mandrake_planted').length,4);
     assert.equal(model.entities.filter(p=>p.prefab==='livingtree').length,4);
     for (const prefab of ['dragonfly_spawner','antlion_spawner','crabking_spawner']) assert.equal(model.entities.filter(p=>p.prefab===prefab).length,1);
     assert.equal(model.entities.filter(p=>p.prefab==='moose_nesting_ground_sandbox').length,6);
+    assert.equal(model.entities.filter(p=>p.prefab==='lightturret').length,2);
+    assert.equal(model.entities.filter(p=>p.prefab==='panflute').length,2);
     assert.equal(wormholeTargets(model.entities).size,8);
     assert.equal(Object.hasOwn(model,'room_key'),false);
   });

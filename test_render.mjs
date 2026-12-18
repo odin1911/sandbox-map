@@ -144,3 +144,17 @@ test('boss switch migrates three landmarks and preserves distinct oasis and antl
   assert.notEqual(oasis.marker,antlion.marker); assert.equal(oasis.x,172.06); assert.equal(antlion.z,-96);
   assert.ok(visibleMarkers(entities,['boss']).every(p=>['giantflower_sandbox','beequeenhive_sandbox','oasislake'].includes(p.prefab)));
 });
+
+
+for (const [prefab,group,label,prefix] of [['lightturret','turret','眼球炮塔','L'],['panflute','panflute','排箫','F']]) {
+  test(`${prefab} has a separate switch and old records do not invent it`, async () => {
+    const {selectEntities} = await import('./analyzer.mjs');
+    const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+    const input=selectEntities({[prefab]:[{x:0,z:0},{x:4,z:0},{x:8,z:0,exist:0}],pigking:[{x:20,z:0}]},100,100,profile).selected;
+    const before=structuredClone(input), all=visibleMarkers(input), selected=visibleMarkers(input,[group]);
+    assert.equal(selected.length,2); assert.ok(selected.every(p=>p.prefab===prefab && p.label===label && p.marker.startsWith(prefix)));
+    assert.deepEqual(selected,all.filter(p=>p.group===group)); assert.deepEqual(input,before);
+    assert.deepEqual(visibleMarkers(input,['poi']).map(p=>p.prefab),['pigking']);
+    assert.equal(visibleMarkers(entities,[group]).length,0);
+  });
+}
