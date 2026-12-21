@@ -1,5 +1,6 @@
-import {drawMap, canvasToPNG} from './render.mjs?v=20261218-oasis';
-import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261218-oasis';
+import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261221-filters';
+import {drawMap, canvasToPNG} from './render.mjs?v=20261221-filters';
+import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261221-filters';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -15,14 +16,42 @@ function buttons() {
 }
 function openDatabase() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('sandbox-map-browser', 1);
+    const request = indexedDB.open('sandbox-map-browser', 2);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore('history', {keyPath: 'id'});
-      request.result.createObjectStore('results', {keyPath: 'id'});
+      const db = request.result;
+      if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', {keyPath: 'id'});
+      if (!db.objectStoreNames.contains('results')) db.createObjectStore('results', {keyPath: 'id'});
+      if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', {keyPath: 'key'});
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
+}
+async function loadCategoryPrefs() {
+  const prefs = {surface: categoriesForWorld('surface'), cave: categoriesForWorld('cave')};
+  try {
+    const [surfaceRec, caveRec] = await Promise.all([readStore('settings', 'filters:surface'), readStore('settings', 'filters:cave')]);
+    for (const [type, rec] of [['surface', surfaceRec], ['cave', caveRec]]) {
+      const valid = new Set(categoriesForWorld(type));
+      if (Array.isArray(rec?.value)) prefs[type] = rec.value.filter(v => valid.has(v));
+    }
+  } catch (error) { log('分类偏好读取失败，使用默认全选：'+error.message); }
+  return prefs;
+}
+async function saveCategoryPrefs(type, values) {
+  const valid = new Set(categoriesForWorld(type));
+  const filtered = values.filter(v => valid.has(v));
+  try {
+    const db = await openDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('settings', 'readwrite');
+        tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+        tx.objectStore('settings').put({key: `filters:${type}`, value: filtered, updated: Date.now()});
+      });
+    } finally { db.close(); }
+    return true;
+  } catch (error) { log('分类偏好保存失败：'+error.message); return false; }
 }
 async function updateHistory(record) {
   const db = await openDatabase();
@@ -59,10 +88,10 @@ function download(blob, filename) {
   document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草'],['turret','眼球炮塔'],['panflute','排箫'],['ruins','远古遗迹'],['cavecamp','地下聚落']];
-function categoryControls(title, selected, editable = true) {
+function categoryControls(title, selected, editable = true, items = categories) {
   const fieldset = element('fieldset', undefined, 'map-filters'); fieldset.dataset.editable = String(editable);
   fieldset.append(element('legend',title));
-  const controls = categories.map(([value,title]) => {
+  const controls = items.map(([value,title]) => {
     const label = element('label'), input = element('input'); input.type = 'checkbox'; input.value = value; input.checked = selected.includes(value);
     label.append(input, document.createTextNode(title)); fieldset.append(label); return input;
   });
@@ -70,7 +99,12 @@ function categoryControls(title, selected, editable = true) {
 }
 async function showRecord(record, fromHistory = false) {
   for (const url of objectURLs) URL.revokeObjectURL(url); objectURLs = [];
-  const selected = categories.map(([value]) => value), editable = record.maps.every(map => map.drawing);
+  const editable = record.maps.every(map => map.drawing);
+  const mapTypes = record.maps.map(map => worldType(map.drawing || map));
+  const activeTypes = [...new Set(mapTypes)];
+  const allowedSet = new Set(activeTypes.flatMap(t => categoriesForWorld(t)));
+  const activeCategories = categories.filter(([value]) => allowedSet.has(value));
+  const prefs = await loadCategoryPrefs();
   const section = $('#result');
   section.querySelectorAll('canvas').forEach(canvas => { canvas.width = canvas.height = 1; });
   section.replaceChildren(); section.hidden = false;
@@ -87,11 +121,12 @@ async function showRecord(record, fromHistory = false) {
   if (fromHistory && editable && (record.dataVersion ?? 1) < 5) section.append(element('p','旧历史未保存眼球炮塔；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 6) section.append(element('p','旧历史未保存排箫；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 7) section.append(element('p','旧历史未保存洞穴新增实体（远古遗迹、地下聚落等）；请重新选择原 PCAP 生成。','muted'));
-  const {fieldset:filters,controls} = categoryControls('显示内容（所有地图）',selected,editable); filters.id = 'map-filters';
-  const filterStatus = element('p', editable ? '切换仅重绘地图；保存 PNG 对应当前显示内容。' : '这条旧历史只有图片，无法切换分类。请重新选择原 PCAP 生成。', 'muted');
-  filterStatus.setAttribute('role','status'); section.append(filters,filterStatus);
+  const filterSets = activeTypes.map(type => ({type,...categoryControls(`${type === 'cave' ? '地下' : '地上'}地图显示内容`,prefs[type],editable,categories.filter(([value]) => categoriesForWorld(type).includes(value)))}));
+  for (const {type,fieldset} of filterSets) { fieldset.id = `map-filters-${type}`; section.append(fieldset); }
+  const filterStatus = element('p', editable ? '切换仅重绘地图并保存勾选偏好；保存 PNG 对应当前显示内容。' : '这条旧历史只有图片，无法切换分类。请重新选择原 PCAP 生成。', 'muted');
+  filterStatus.setAttribute('role','status'); section.append(filterStatus);
   const help = element('details',undefined,'category-help'), definitions = element('dl');
-  help.append(element('summary','分类内容说明（13 类）'));
+  help.append(element('summary',`分类内容说明（${activeCategories.length} 类）`));
   help.append(element('p','以下是当前支持识别的内容，不代表每张地图都有。位置以抓包时为准；旧历史缺少的实体需重新解析原 PCAP。','muted'));
   const notes = {
     chess:'附近雕像合并为棋盘标记，散落部件单独显示。',
@@ -105,15 +140,20 @@ async function showRecord(record, fromHistory = false) {
     ruins:'含远古箱子、远古雕像与发条生物；嫌标记较密时可单独取消勾选。',
     cavecamp:'兔人房与穴居猴桶各自按邻近位置合并标签，各个位置点仍保留。'
   };
-  for (const [group,title] of categories) {
-    const names = [...new Set(Object.values(profile.selected).filter(item => (item.group === 'part' ? 'chess' : item.group) === group).map(item => item.label))];
-    definitions.append(element('dt',title),element('dd',names.join('、')+'。'+(notes[group] || '')));
+  for (const type of activeTypes) {
+    definitions.append(element('dt',type === 'cave' ? '地下地图' : '地上地图'));
+    for (const [group,title] of categories.filter(([value]) => categoriesForWorld(type).includes(value))) {
+      const names = namesForWorld(profile,group,type);
+      const note = type === 'cave' && ['poi','resource'].includes(group) ? '' : notes[group] || '';
+      definitions.append(element('dt',title),element('dd',names.join('、')+'。'+note));
+    }
   }
   help.append(definitions); section.append(help);
   const views = record.maps.map((map,index) => {
-    const card = element('article',undefined,'card'); card.append(element('h2',`第 ${index+1} 张 · 沙盒 ${map.mapid}`));
+    const card = element('article',undefined,'card'); card.append(element('h2',`第 ${index+1} 张 · ${mapTypes[index] === 'cave' ? '地下' : '地上'}沙盒 ${map.mapid}`));
     const count = element('p',undefined,'muted'), error = element('p',undefined,'notice'); error.setAttribute('role','status');
-    const local = categoryControls('调整这张图的显示内容',selected,!!map.drawing);
+    const mapAllowed = new Set(categoriesForWorld(mapTypes[index]));
+    const local = categoryControls('调整这张图的显示内容',prefs[mapTypes[index]],!!map.drawing,categories.filter(([value]) => mapAllowed.has(value)));
     const retry = element('button',`重试第 ${index+1} 张`,'secondary map-retry'); retry.type = 'button';
     const recovery = element('div'); recovery.append(local.fieldset,retry);
     const actions = element('div',undefined,'actions'), zoom = element('button','放大地图'), save = element('button','保存 PNG','secondary map-save');
@@ -167,12 +207,21 @@ async function showRecord(record, fromHistory = false) {
         try { const result = drawMap(record.maps[index].drawing,profile,index+1,next); v.errorMessage = ''; updateView(index,result); }
         catch(error) { failed++; v.errorMessage = error.message || String(error); updateView(index); }
       }
-      filterStatus.textContent = failed ? `已更新 ${indices.length-failed} 张，${failed} 张未更新。请在失败地图下减选分类并重试，其他结果已保留。` : '显示已更新。单图重试只影响该图；全局切换会覆盖单图选择。重新打开历史时默认全选。';
+      filterStatus.textContent = failed ? `已更新 ${indices.length-failed} 张，${failed} 张未更新。请在失败地图下减选分类并重试，其他结果已保留。` : '显示已更新。单图重试只影响该图；对应地上或地下开关会覆盖该类地图的单图选择。';
     } finally { redrawing = false; buttons(); }
   }
   views.forEach((v,i) => updateView(i,v.current));
-  filters.onchange = () => { if (!busy) return repaint(views.map((_,i) => i),controls.filter(input => input.checked).map(input => input.value)); };
-  if (fromHistory && record.drawingVersion !== DRAWING_VERSION && editable && profile) await repaint(views.map((_,i) => i),selected);
+  for (const {type,fieldset,controls} of filterSets) fieldset.onchange = async () => {
+    if (busy || redrawing) return;
+    const next = controls.filter(input => input.checked).map(input => input.value);
+    prefs[type] = next;
+    const saved = saveCategoryPrefs(type,next);
+    await repaint(views.map((_,i) => i).filter(i => mapTypes[i] === type),next);
+    if (!await saved) filterStatus.textContent += ' 分类偏好保存失败，刷新后可能无法保留。';
+  };
+  if (fromHistory && editable && profile) {
+    for (const type of activeTypes) await repaint(views.map((_,i) => i).filter(i => mapTypes[i] === type),prefs[type]);
+  }
   buttons();
 }
 async function refreshHistory() {
@@ -196,9 +245,9 @@ export async function initialize() {
   const controller = new AbortController(); let timeout;
   try {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
-    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261218-oasis)');
+    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261221-filters)');
     const [loadedProfile] = await Promise.race([
-      Promise.all([fetch('profile.json?v=20261218-oasis',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
+      Promise.all([fetch('profile.json?v=20261221-filters',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
       new Promise((_,reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('配置或字体加载超时，请检查网络后重试。')); },15000); })
     ]);
     document.fonts.add(font); profile = loadedProfile;
@@ -217,7 +266,7 @@ async function run(file, source = 'capture') {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261218-oasis',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261221-filters',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {
@@ -229,12 +278,13 @@ async function run(file, source = 'capture') {
       worker.postMessage({buffer,profile},[buffer]);
     });
     clearTimeout(timeout); abortCurrent = null; activeWorker?.terminate(); activeWorker = null;
+    const prefs = await loadCategoryPrefs();
     const maps = [];
     for (const [index,map] of parsed.maps.entries()) {
       if (id !== generation) return;
       status(`正在本机绘制第 ${index+1}/${parsed.maps.length} 张地图…`);
       await new Promise(resolve => setTimeout(resolve,0));
-      maps.push(await renderRecordMap(map,profile,index+1));
+      maps.push(await renderRecordMap(map,profile,index+1,prefs[worldType(map)]));
     }
     if (id !== generation) return;
     const created = Date.now(), record = {id:created.toString(36)+'-'+Math.random().toString(36).slice(2,9),created,filename:file.name,source,dataVersion:DATA_VERSION,drawingVersion:DRAWING_VERSION,maps,seconds:(performance.now()-started)/1000,diagnostics:parsed.diagnostics};
@@ -257,7 +307,7 @@ async function runSample(path, filename) {
     await run(new File([await response.blob()], filename), 'sample');
   } catch (error) { status(error.message); }
 }
-$('#sample').onclick = () => runSample('assets/example.pcap?v=20261218-oasis', '内置合成示例-地上.pcap');
-$('#sample-cave').onclick = () => runSample('assets/example-cave.pcap?v=20261218-oasis', '内置合成示例-地下.pcap');
+$('#sample').onclick = () => runSample('assets/example.pcap?v=20261221-filters', '内置合成示例-地上.pcap');
+$('#sample-cave').onclick = () => runSample('assets/example-cave.pcap?v=20261221-filters', '内置合成示例-地下.pcap');
 $('#cancel').onclick = () => { generation++; abortCurrent?.();abortCurrent=null;activeWorker?.terminate();activeWorker=null;busy=false;buttons();status('已取消本次处理，可重新选择文件。'); };
 log('浏览器：'+navigator.userAgent);

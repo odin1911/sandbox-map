@@ -1,8 +1,10 @@
-import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261218-oasis';
+import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261221-filters';
 
-const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree"]);
+const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree", "hutch_fishbowl", "grotto_pool_big"]);
 
-const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox"]);
+const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox", "toadstool_cap", "atrium_gate", "minotaur_ruinsrespawner_inst", "lamassu_spawner"]);
+
+export {worldType, categoriesForWorld} from './map-categories.mjs?v=20261221-filters';
 
 export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'resource', 'boss', 'turret', 'panflute', 'ruins', 'cavecamp']) {
   const counts = {};
@@ -97,7 +99,7 @@ export function drawMap(model, profile, index, categories) {
   text('棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
   if (markers.length) text('重点位置', left, legendTop, 27, fg);
   markers.forEach((p, i) => {
-    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : '#77dfcc';
+    const color = ['chess', 'part'].includes(p.group) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
     text(p.marker + ' ' + p.label, left + (i % columns) * pw / columns, legendTop + 52 + Math.floor(i / columns) * 34, 20, color);
   });
   text('星形：棋盘/雕像；大菱形：可疑大理石。海草与树人按群标注、保留每个位置点；生物位置非实时。', left, height - 57, 22, muted);

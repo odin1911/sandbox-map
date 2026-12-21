@@ -1,4 +1,4 @@
-import {renderMap} from './render.mjs?v=20261218-oasis';
+import {renderMap, worldType} from './render.mjs?v=20261221-filters';
 
 export const DATA_VERSION = 7;
 export const DRAWING_VERSION = 10;
@@ -18,10 +18,10 @@ export function parseWarnings(diagnostics = {}) {
   return messages.join(' ');
 }
 
-export async function renderRecordMap(model, profile, index) {
+export async function renderRecordMap(model, profile, index, categories) {
   const {mapid,width,height,tiles,entities,complete_visits} = model;
-  const drawing = {mapid,width,height,tiles,entities,complete_visits};
-  try { return {...await renderMap(model,profile,index), drawing}; }
+  const drawing = {mapid,width,height,tiles,entities,complete_visits,worldType:worldType(model)};
+  try { return {...await renderMap(model,profile,index,categories), drawing}; }
   catch (error) {
     return {mapid,dimensions:[width,height],drawing,render_error:error.message || String(error)};
   }
