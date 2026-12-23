@@ -25,14 +25,14 @@ function app(db){
   const roots=new Map(),draws=[];
   const context=vm.createContext({document:{querySelector:key=>{if(!roots.has(key))roots.set(key,new Element('div'));return roots.get(key);},querySelectorAll:()=>[],createElement:tag=>new Element(tag),createTextNode:t=>new Element('text',t)},
     indexedDB:db,navigator:{userAgent:'test'},URL:{createObjectURL:()=>'',revokeObjectURL(){}},setTimeout:fn=>{queueMicrotask(fn);return 1;},clearTimeout(){},
-    worldType,categoriesForWorld,namesForWorld,DATA_VERSION:7,DRAWING_VERSION:10,sourceLabel:()=>'',parseWarnings:()=>'',
+    worldType,categoriesForWorld,namesForWorld,DATA_VERSION:8,DRAWING_VERSION:10,sourceLabel:()=>'',parseWarnings:()=>'',
     drawMap(model,p,index,selected){draws.push({type:model.worldType,selected:[...selected]});return {canvas:new Element('canvas'),markers:selected.length};},testProfile:profile});
   vm.runInContext(code+'\nprofile=testProfile;globalThis.api={loadCategoryPrefs,saveCategoryPrefs,showRecord};',context);
   return {api:context.api,roots,draws};
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
 const walk=node=>[node,...node.children.flatMap(walk)];
-function record(){return {maps:['surface','cave'].map((worldType,i)=>({mapid:i,dimensions:[10,10],drawing:{worldType,entities:[],tiles:[],width:10,height:10},png:{},markers:1})),seconds:1,created:0,filename:'test',dataVersion:7,drawingVersion:10};}
+function record(){return {maps:['surface','cave'].map((worldType,i)=>({mapid:i,dimensions:[10,10],drawing:{worldType,entities:[],tiles:[],width:10,height:10},png:{},markers:1})),seconds:1,created:0,filename:'test',dataVersion:8,drawingVersion:10};}
 
 test('world categories and descriptions separate surface and cave without changing input',()=>{
   assert.equal(worldType({entities:[{prefab:'cave_exit'}]}),'cave');
@@ -70,4 +70,10 @@ test('mixed history uses independent controls and redraws each world with its sa
   // Cached images may reflect older selections, even when current preferences are all selected.
   await a.api.saveCategoryPrefs('surface',categoriesForWorld('surface'));a.draws.length=0;
   await a.api.showRecord(record(),true);assert.equal(a.draws[0].selected.length,categoriesForWorld('surface').length);
+});
+
+test('old drawing history identifies newly selected entities as missing',async()=>{
+  const a=app(database()),old=record();old.dataVersion=7;
+  await a.api.showRecord(old,true);
+  assert.ok(walk(a.roots.get('#result')).some(node=>node.textContent?.includes('海草刷新点、巨鸟祭坛和饼干切割机刷新点需重新选择原 PCAP')));
 });

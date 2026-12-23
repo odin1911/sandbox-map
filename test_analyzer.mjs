@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {deflateSync} from 'node:zlib';
 import {test} from 'node:test';
-import {fields, rc4, reassemble, inflate, terrain, readConnections, selectEntities, uniqueWorlds, extractMaps, markerGroups, wormholeTargets} from './analyzer.mjs';
+import {fields, rc4, reassemble, inflate, terrain, readConnections, selectEntities, uniqueWorlds, extractMaps, markerGroups, wormholeTargets, MESSAGE_ID, decodeMessagePayload} from './analyzer.mjs';
 const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
 const sample = await readFile(new URL('assets/example.pcap',import.meta.url));
 const expected = JSON.parse(await readFile(new URL('assets/example-expected.json',import.meta.url)));
@@ -14,6 +14,14 @@ test('RC4 known vector and 64-bit protobuf integers', () => {
   assert.equal(Buffer.from(rc4(Buffer.from('Key'),Buffer.from('Plaintext'))).toString('hex'),'bbf316e8d940af0ad3');
   assert.equal(fields(bytes(8,128,128,128,128,128,128,128,128,16)).get(1),1n<<60n);
   assert.throws(()=>fields(bytes(10,5,1)),/截断/);
+});
+test('message IDs have one meaning and payload decoding keeps original bytes', () => {
+  assert.deepEqual([MESSAGE_ID.SERVER_HANDSHAKE, MESSAGE_ID.CLIENT_HANDSHAKE, MESSAGE_ID.ENTER_ROOM_RESPONSE, MESSAGE_ID.WORLD_ENTITIES_INFO_NOTIFY], [503, 502, 79, 3342]);
+  const key = Buffer.from('Key'), plain = bytes(8, 7);
+  const decoded = decodeMessagePayload(new Map([[2, rc4(key, plain)]]), key);
+  assert.deepEqual(decoded.bytes, plain);
+  assert.equal(decoded.fields.get(1), 7);
+  assert.throws(() => decodeMessagePayload(new Map(), key), /缺少加密负载/);
 });
 test('TCP reorder, matching overlaps, conflicts and gaps', () => {
   assert.equal(Buffer.from(reassemble(new Map([[103,Buffer.from('def')],[100,Buffer.from('abcd')],[102,Buffer.from('cdef')]]))).toString(),'abcdef');
@@ -58,7 +66,7 @@ test('Synthetic end-to-end capture exactly matches Python terrain/entities/group
     assert.equal(moons.length,1); assert.equal(moons[0].label,'月台'); assert.equal(moons[0].group,'poi');
     assert.equal(markerGroups(model.entities.filter(p=>!['leif','waterplant','mandrake_planted','livingtree','dragonfly_spawner','antlion_spawner','crabking_spawner','moose_nesting_ground_sandbox','lightturret','panflute'].includes(p.prefab))).length,expected[i].markers.length+1);
     assert.equal(model.entities.filter(p=>p.prefab==='leif').length,10);
-    assert.equal(model.entities.filter(p=>p.prefab==='waterplant').length,162);
+    assert.equal(model.entities.filter(p=>p.prefab==='waterplant_spawner_rough').length,0);
     assert.equal(model.entities.filter(p=>p.prefab==='mandrake_planted').length,4);
     assert.equal(model.entities.filter(p=>p.prefab==='livingtree').length,4);
     for (const prefab of ['dragonfly_spawner','antlion_spawner','crabking_spawner']) assert.equal(model.entities.filter(p=>p.prefab===prefab).length,1);

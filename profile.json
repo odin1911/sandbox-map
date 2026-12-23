@@ -342,16 +342,24 @@
       "label": "海象营地",
       "group": "resource"
     },
+    "cookiecutter_spawner": {
+      "label": "饼干切割机刷新点",
+      "group": "resource"
+    },
     "moonbase": {
       "label": "月台",
+      "group": "poi"
+    },
+    "roc_altar": {
+      "label": "巨鸟祭坛",
       "group": "poi"
     },
     "leif": {
       "label": "树人守卫",
       "group": "treeguard"
     },
-    "waterplant": {
-      "label": "海草",
+    "waterplant_spawner_rough": {
+      "label": "海草刷新点",
       "group": "waterplant"
     },
     "mandrake_planted": {

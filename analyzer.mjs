@@ -1,6 +1,12 @@
 // Browser port of the verified PCAP/protocol parser. No network calls.
 const LIMIT = 64 * 1024 * 1024;
 const EMPTY = new Uint8Array();
+export const MESSAGE_ID = Object.freeze({
+  ENTER_ROOM_RESPONSE: 79,
+  CLIENT_HANDSHAKE: 502,
+  SERVER_HANDSHAKE: 503,
+  WORLD_ENTITIES_INFO_NOTIFY: 3342
+});
 export function requireValue(ok, message) { if (!ok) throw new Error(message); }
 const view = bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -171,6 +177,22 @@ export function sessionKey(serverBody, clientBody, profile) {
   return Uint8Array.from(value.match(/../g), pair => parseInt(pair, 16));
 }
 
+export function sessionKeyFromFrames(incoming, outgoing, profile) {
+  const serverBody = incoming.find(message => message.get(3) === MESSAGE_ID.SERVER_HANDSHAKE)?.get(2);
+  let clientBody;
+  for (const message of outgoing) {
+    if (message.get(3) === MESSAGE_ID.CLIENT_HANDSHAKE) { clientBody = message.get(2); break; }
+  }
+  return sessionKey(serverBody, clientBody, profile);
+}
+
+export function decodeMessagePayload(message, key) {
+  const payload = message.get(2);
+  requireValue(payload instanceof Uint8Array, '消息缺少加密负载');
+  const bytes = rc4(key, payload);
+  return {bytes, fields: fields(bytes)};
+}
+
 export async function inflate(bytes) {
   requireValue(bytes instanceof Uint8Array, '压缩内容格式错误');
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
@@ -254,16 +276,14 @@ export async function extractMaps(bytes, profile, progress = () => {}) {
     const incoming = []; let active = null;
     try { for (const message of frames(reassemble(connection.incoming))) incoming.push(message); }
     catch (_) { increment(diagnostics, '非协议或不完整TCP流尾部'); }
-    if (!incoming.some(m => m.get(3) === 79)) continue;
+    if (!incoming.some(m => m.get(3) === MESSAGE_ID.ENTER_ROOM_RESPONSE)) continue;
     progress(`正在解析连接 ${ci + 1}/${connections.length}…`);
     try {
-      const sh = incoming.find(m => m.get(3) === 503)?.get(2); let ch;
-      for (const message of frames(reassemble(connection.outgoing))) { if (message.get(3) === 502) { ch = message.get(2); break; } }
-      const key = sessionKey(sh, ch, profile);
+      const key = sessionKeyFromFrames(incoming, frames(reassemble(connection.outgoing)), profile);
       for (const [index, message] of incoming.entries()) {
-        const mid = message.get(3); if (![79, 3342].includes(mid)) continue;
-        const body = fields(rc4(key, message.get(2)));
-        if (mid === 79) {
+        const mid = message.get(3); if (mid !== MESSAGE_ID.ENTER_ROOM_RESPONSE && mid !== MESSAGE_ID.WORLD_ENTITIES_INFO_NOTIFY) continue;
+        const {fields: body} = decodeMessagePayload(message, key);
+        if (mid === MESSAGE_ID.ENTER_ROOM_RESPONSE) {
           if (active?.mapid > 0) increment(diagnostics, '沙盒缺少完整实体响应');
           active = null; if ((body.get(1) || 0) !== 0) continue;
           increment(diagnostics, '成功进房响应');

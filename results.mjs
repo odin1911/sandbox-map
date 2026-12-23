@@ -1,6 +1,6 @@
 import {renderMap, worldType} from './render.mjs?v=20261221-filters';
 
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
 export const DRAWING_VERSION = 10;
 
 export function sourceLabel(source) {
