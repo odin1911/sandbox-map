@@ -1,6 +1,6 @@
-import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261222-entities';
-import {drawMap, canvasToPNG} from './render.mjs?v=20261222-entities';
-import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261222-entities';
+import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261222-toad';
+import {drawMap, canvasToPNG} from './render.mjs?v=20261222-toad';
+import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261222-toad';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -122,6 +122,7 @@ async function showRecord(record, fromHistory = false) {
   if (fromHistory && editable && (record.dataVersion ?? 1) < 6) section.append(element('p','旧历史未保存排箫；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 7) section.append(element('p','旧历史未保存洞穴新增实体（远古遗迹、地下聚落等）；请重新选择原 PCAP 生成。','muted'));
   if (fromHistory && editable && (record.dataVersion ?? 1) < 8) section.append(element('p','旧历史中的海草是单株数据；海草刷新点、巨鸟祭坛和饼干切割机刷新点需重新选择原 PCAP 生成。','muted'));
+  if (fromHistory && editable && (record.dataVersion ?? 1) < 9 && mapTypes.includes('cave')) section.append(element('p','旧地下历史未保存蟾蜍帽的状态，无法判断出现点；请重新选择原 PCAP 生成。','muted'));
   const filterSets = activeTypes.map(type => ({type,...categoryControls(`${type === 'cave' ? '地下' : '地上'}地图显示内容`,prefs[type],editable,categories.filter(([value]) => categoriesForWorld(type).includes(value)))}));
   for (const {type,fieldset} of filterSets) { fieldset.id = `map-filters-${type}`; section.append(fieldset); }
   const filterStatus = element('p', editable ? '切换仅重绘地图并保存勾选偏好；保存 PNG 对应当前显示内容。' : '这条旧历史只有图片，无法切换分类。请重新选择原 PCAP 生成。', 'muted');
@@ -246,9 +247,9 @@ export async function initialize() {
   const controller = new AbortController(); let timeout;
   try {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
-    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261222-entities)');
+    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261222-toad)');
     const [loadedProfile] = await Promise.race([
-      Promise.all([fetch('profile.json?v=20261222-entities',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
+      Promise.all([fetch('profile.json?v=20261222-toad',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
       new Promise((_,reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('配置或字体加载超时，请检查网络后重试。')); },15000); })
     ]);
     document.fonts.add(font); profile = loadedProfile;
@@ -267,7 +268,7 @@ async function run(file, source = 'capture') {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261222-entities',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261222-toad',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {

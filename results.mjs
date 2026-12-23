@@ -1,7 +1,7 @@
-import {renderMap, worldType} from './render.mjs?v=20261221-filters';
+import {renderMap, worldType} from './render.mjs?v=20261222-toad';
 
-export const DATA_VERSION = 8;
-export const DRAWING_VERSION = 10;
+export const DATA_VERSION = 9;
+export const DRAWING_VERSION = 11;
 
 export function sourceLabel(source) {
   return source === 'sample' ? '内置示例' : source === 'capture' ? '我的抓包' : '来源未记录（旧历史）';

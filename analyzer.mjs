@@ -248,6 +248,7 @@ export function selectEntities(entities, width, height, profile) {
       requireValue(typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z), '实体坐标无效');
       requireValue(x / 4 + Math.floor(width / 2) >= 0 && x / 4 + Math.floor(width / 2) < width && z / 4 + Math.floor(height / 2) >= 0 && z / 4 + Math.floor(height / 2) < height, '实体坐标超出地形范围');
       const point = {prefab, label: rule.label, group: rule.group, x, z};
+      if (prefab === 'toadstool_cap' && Number.isInteger(entity.data?.state)) point.toadstool_state = entity.data.state;
       if (TELEPORTER_PREFABS.has(prefab)) {
         const id = wormholeId(entity.id), target = wormholeId(entity.data?.teleporter?.target);
         if (id) point.id = id;

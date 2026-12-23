@@ -113,6 +113,22 @@ test('sea weed grouping preserves every position, bounds clusters and keeps tree
   assert.equal(visibleMarkers([{prefab:'waterplant',group:'waterplant',label:'海草',x:0,z:80}],['waterplant']).length,1);
 });
 
+test('toadstool state highlights the observed spawn and leaves unknown states as candidates', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const selected = selectEntities({toadstool_cap:[
+    {x:0,z:0,exist:1,data:{state:2}},
+    {x:8,z:0,exist:1},
+    {x:16,z:0,exist:1,data:{state:'2'}}
+  ]},100,100,profile).selected;
+  assert.deepEqual(selected.map(p=>p.toadstool_state),[2,undefined,undefined]);
+  const marked = visibleMarkers(selected,['boss']);
+  assert.equal(marked.find(p=>p.x===0).label,'毒菌蟾蜍出现点');
+  assert.ok(marked.filter(p=>p.x!==0).every(p=>p.label==='毒菌蟾蜍候选点'));
+  assert.equal(visibleMarkers(selected,[]).length,0);
+  assert.equal(visibleMarkers([{prefab:'toadstool_cap',label:'毒菌蟾蜍',group:'boss',x:0,z:0}],['boss'])[0].label,'毒菌蟾蜍候选点');
+});
+
 
 test('resource switch includes seven prefabs, migrates old landmarks and keeps other categories intact', async () => {
   const {selectEntities} = await import('./analyzer.mjs');

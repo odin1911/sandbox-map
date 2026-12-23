@@ -1,16 +1,19 @@
-import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261221-filters';
+import {markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261222-toad';
 
 const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree", "hutch_fishbowl", "grotto_pool_big"]);
 
 const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox", "toadstool_cap", "atrium_gate", "minotaur_ruinsrespawner_inst", "lamassu_spawner"]);
 
-export {worldType, categoriesForWorld} from './map-categories.mjs?v=20261221-filters';
+export {worldType, categoriesForWorld} from './map-categories.mjs?v=20261222-toad';
+
+// shortcut: only the observed state 2 is highlighted; verify other states with another real cave capture.
+const activeToadstool = p => p.prefab === 'toadstool_cap' && p.toadstool_state === 2;
 
 export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'resource', 'boss', 'turret', 'panflute', 'ruins', 'cavecamp']) {
   const counts = {};
   const markers = markerGroups(entities.map(p => p.prefab === 'oasislake' ? {...p, group:'poi'} : bossPrefabs.has(p.prefab) ? {...p, group:'boss'} : resourcePrefabs.has(p.prefab) ? {...p, group:'resource'} : p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
     counts[p.group] = (counts[p.group] || 0) + 1;
-    return {...p, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', resource:'R', boss:'B', turret:'L', panflute:'F', ruins:'U', cavecamp:'K'}[p.group] + counts[p.group]};
+    return {...p, label: p.prefab === 'toadstool_cap' ? (activeToadstool(p) ? '毒菌蟾蜍出现点' : '毒菌蟾蜍候选点') : p.label, marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', resource:'R', boss:'B', turret:'L', panflute:'F', ruins:'U', cavecamp:'K'}[p.group] + counts[p.group]};
   });
   const targets = wormholeTargets(markers);
   const pairColors = ['#8ec5ff','#ffa66b','#c9a0ff','#8be0a4','#ff94c2','#eee083','#75dcdf','#efb9a5'];
@@ -69,7 +72,7 @@ export function drawMap(model, profile, index, categories) {
   const points = p => ['waterplant','treeguard','cavecamp'].includes(p.group) ? p.members : [p];
   const dots = markers.flatMap(points).map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
   for (const p of markers) {
-    const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group), size = important ? 27 : 20;
+    const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group) || activeToadstool(p), size = important ? 27 : 20;
     const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
     font(size); const bw = ctx.measureText(label).width + 20, bh = size + 16; let placement;
     outer: for (let radius = 28; radius < Math.hypot(pw, ph); radius += 18) for (const angle of [0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90, 112.5, -112.5, 135, -135, 157.5, -157.5, 180]) {
@@ -92,7 +95,8 @@ export function drawMap(model, profile, index, categories) {
     } else if (p.group === 'part') {
       circle(px, py, 15, color); polygon([[px, py - 10], [px + 10, py], [px, py + 10], [px - 10, py]], color);
     } else for (const point of points(p)) {
-      const [x,y] = xy(point); polygon([[x,y-5],[x+5,y],[x,y+5],[x-5,y]],color);
+      const [x,y] = xy(point), radius = activeToadstool(p) ? 11 : 5;
+      polygon([[x,y-radius],[x+radius,y],[x,y+radius],[x-radius,y]],color);
     }
   }
   text(`沙盒 ${model.mapid} · 重点地图 · 第 ${index} 张`, left, 28, 39, fg);

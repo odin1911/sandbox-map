@@ -1,4 +1,4 @@
-import {extractMaps} from './analyzer.mjs?v=20261222-entities';
+import {extractMaps} from './analyzer.mjs?v=20261222-toad';
 self.onmessage = async ({data}) => {
   try {
     if (!(data.buffer instanceof ArrayBuffer) || data.buffer.byteLength > 32 * 1024 * 1024)
