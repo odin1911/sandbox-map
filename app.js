@@ -1,6 +1,6 @@
-import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261222-toad';
-import {drawMap, canvasToPNG} from './render.mjs?v=20261222-toad';
-import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261222-toad';
+import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261223-atrium';
+import {drawMap, canvasToPNG} from './render.mjs?v=20261223-atrium-gate';
+import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261223-atrium-gate';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -134,8 +134,8 @@ async function showRecord(record, fromHistory = false) {
     chess:'附近雕像合并为棋盘标记，散落部件单独显示。',
     resource:'活木树也称完全正常的树。',
     poi:'绿洲湖与 boss点位中的蚁狮刷新点分别标记。',
-    boss:'刷新点和巢区不代表 Boss 当时已出现。',
-    wormhole:'确认配对后，两端使用相同颜色和组字母并互指；没有链接信息时只标位置，不猜测配对。含地下大触手传送。',
+    boss:'刷新点和巢区不代表 Boss 当时已出现；地下远古中庭由远古大门和地形识别。',
+    wormhole:'确认配对后，两端使用相同颜色和组字母并互指；没有链接信息时只标位置，不猜测配对。地下中庭大触手两端会特别标记。',
     treeguard:'邻近个体共用带数量的标签，各个位置点仍保留。',
     waterplant:'指海中的 waterplant_spawner_rough 刷新点，不包括单株海草或普通海带；邻近点位共用数量标签，各个位置点仍保留。',
     panflute:'逐支标记，不表示现在仍未被拾取。',
@@ -247,9 +247,9 @@ export async function initialize() {
   const controller = new AbortController(); let timeout;
   try {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
-    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261222-toad)');
+    const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261223-atrium)');
     const [loadedProfile] = await Promise.race([
-      Promise.all([fetch('profile.json?v=20261222-toad',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
+      Promise.all([fetch('profile.json?v=20261223-atrium',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
       new Promise((_,reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('配置或字体加载超时，请检查网络后重试。')); },15000); })
     ]);
     document.fonts.add(font); profile = loadedProfile;
@@ -268,7 +268,7 @@ async function run(file, source = 'capture') {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261222-toad',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261223-atrium',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {

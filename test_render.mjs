@@ -207,3 +207,33 @@ test('cave ruins, cavecamp clustering and tentacle teleporter pairing work indep
   assert.equal(holes[0].partnerMarker, holes[1].marker);
   assert.equal(holes[1].partnerMarker, holes[0].marker);
 });
+
+test('atrium terrain identifies one inner tentacle and its reciprocal outer end', async () => {
+  const {extractMaps, atriumRegion} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const [cave] = (await extractMaps(await readFile(new URL('assets/example-cave.pcap',import.meta.url)),profile)).maps;
+  const region = atriumRegion(cave);
+  assert.equal(region.tileCount,580);
+  assert.deepEqual([region.gate.x,region.gate.z],[190,-490]);
+  assert.deepEqual([region.innerHole.x,region.innerHole.z],[224,-294]);
+  assert.deepEqual([region.outerHole.x,region.outerHole.z],[-132,520]);
+  const marked = visibleMarkers(cave.entities,['boss','wormhole'],region);
+  assert.equal(marked.find(p=>p.atriumRole==='gate').label,'远古大门');
+  const inner=marked.find(p=>p.atriumRole==='inner'),outer=marked.find(p=>p.atriumRole==='outer');
+  assert.match(inner.label,/中庭大触手 ↔/); assert.match(outer.label,/对应大触手 ↔/);
+  assert.equal(inner.partnerMarker,outer.marker); assert.equal(outer.partnerMarker,inner.marker);
+  assert.equal(marked.filter(p=>p.atriumRole).length,3);
+  const withoutPair={...cave,entities:cave.entities.map(p=>p===region.innerHole?{...p,target:undefined}:p)};
+  const unmatched=atriumRegion(withoutPair);
+  assert.ok(unmatched.innerHole); assert.equal(unmatched.outerHole,null);
+  assert.equal(atriumRegion({...cave,entities:cave.entities.filter(p=>p!==region.gate)}),null);
+  const previousDocument=globalThis.document,stroked=[],images=[];
+  globalThis.document={createElement(){const context={fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},closePath(){},fill(){},arc(){},drawImage(){},fillText(){},strokeText:s=>stroked.push(s),measureText(s){const size=Number(this.font.split('px')[0]);return {width:[...s].reduce((n,ch)=>n+(/[\u4e00-\u9fff]/.test(ch)?size:size*.55),0)};},putImageData:p=>images.push(p),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})};return {width:0,height:0,getContext:()=>context};}};
+  try {
+    assert.ok(drawMap(cave,profile,1,['boss','wormhole']).markers>0);
+    for(const label of ['远古大门','中庭大触手','对应大触手']) assert.ok(stroked.some(text=>text.includes(label)));
+    const x=Math.floor(region.gate.x/4+Math.floor(cave.width/2)),z=Math.floor(region.gate.z/4+Math.floor(cave.height/2));
+    const pixel=((cave.height-1-z)*cave.width+x)*4;
+    assert.notEqual(images[0].data[pixel],parseInt(profile.palette[18].slice(1,3),16));
+  } finally { if(previousDocument===undefined) delete globalThis.document; else globalThis.document=previousDocument; }
+});

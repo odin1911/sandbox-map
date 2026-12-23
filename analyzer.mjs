@@ -236,6 +236,38 @@ export function wormholeTargets(entities) {
   return targets;
 }
 
+// shortcut: terrain IDs are verified on cave map 1943; compare another cave before generalizing.
+const ATRIUM_TILES = new Set([16, 18, 22]);
+export function atriumRegion(model) {
+  const {width, height, tiles, entities} = model;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || tiles?.length !== width * height || !Array.isArray(entities)) return null;
+  const gates = entities.filter(p => p.prefab === 'atrium_gate');
+  if (gates.length !== 1) return null;
+  const cell = p => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return -1;
+    const x = Math.floor(p.x / 4 + Math.floor(width / 2)), z = Math.floor(p.z / 4 + Math.floor(height / 2));
+    return x >= 0 && x < width && z >= 0 && z < height ? z * width + x : -1;
+  };
+  const gate = gates[0], start = cell(gate);
+  if (start < 0 || !ATRIUM_TILES.has(tiles[start])) return null;
+  const cells = new Uint8Array(tiles.length), pending = [start]; cells[start] = 1;
+  for (let head = 0; head < pending.length; head++) {
+    const index = pending[head], x = index % width, z = Math.floor(index / width);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue;
+      const nx = x + dx, nz = z + dz;
+      if (nx < 0 || nx >= width || nz < 0 || nz >= height) continue;
+      const next = nz * width + nx;
+      if (!cells[next] && ATRIUM_TILES.has(tiles[next])) { cells[next] = 1; pending.push(next); }
+    }
+  }
+  const holes = entities.filter(p => p.prefab === 'tentacle_pillar_hole' && cells[cell(p)]);
+  const innerHole = holes.length === 1 ? holes[0] : null;
+  const pair = innerHole ? wormholeTargets(entities).get(innerHole) : null;
+  const outerHole = pair && (pair.prefab === 'tentacle_pillar_hole' || pair.prefab === 'tentacle_pillar') ? pair : null;
+  return {cells, tileCount: pending.length, gate, innerHole, outerHole};
+}
+
 export function selectEntities(entities, width, height, profile) {
   requireValue(entities && !Array.isArray(entities) && typeof entities === 'object' && Object.values(entities).every(Array.isArray), '实体数据不是预期字典结构');
   const selected = [], missing = {};

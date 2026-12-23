@@ -1,7 +1,7 @@
-import {renderMap, worldType} from './render.mjs?v=20261222-toad';
+import {renderMap, worldType} from './render.mjs?v=20261223-atrium-gate';
 
 export const DATA_VERSION = 9;
-export const DRAWING_VERSION = 11;
+export const DRAWING_VERSION = 12;
 
 export function sourceLabel(source) {
   return source === 'sample' ? '内置示例' : source === 'capture' ? '我的抓包' : '来源未记录（旧历史）';
