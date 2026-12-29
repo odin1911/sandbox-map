@@ -95,18 +95,20 @@ test('pair colors and group labels stay distinct from chess and unpaired wormhol
 test('sea weed grouping preserves every position, bounds clusters and keeps treeguards separately switchable', async () => {
   const {selectEntities} = await import('./analyzer.mjs');
   const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
-  const input = selectEntities({leif:[{x:0,z:0},{x:4,z:0}],waterplant_spawner_rough:[{x:0,z:80},{x:10,z:80},{x:100,z:80}],waterplant:[{x:0,z:80}],roc_altar:[{x:40,z:0}],cookiecutter_spawner:[{x:60,z:0}],bullkelp_plant:[{x:0,z:0}]},100,100,profile).selected;
+  const input = selectEntities({leif:[{x:0,z:0},{x:4,z:0}],waterplant_spawner_rough:[{x:0,z:80},{x:10,z:80},{x:100,z:80}],waterplant:[{x:0,z:80}],cattail_plant:[{x:0,z:120},{x:4,z:120},{x:8,z:120},{x:12,z:120},{x:16,z:120},{x:20,z:120}],roc_altar:[{x:40,z:0}],cookiecutter_spawner:[{x:60,z:0}],bullkelp_plant:[{x:0,z:0}]},100,100,profile).selected;
   const before = structuredClone(input), all = visibleMarkers(input);
-  const trees = visibleMarkers(input,['treeguard']), weeds = visibleMarkers(input,['waterplant']);
+  const trees = visibleMarkers(input,['treeguard']), weeds = visibleMarkers(input,['waterplant']), cattails = visibleMarkers(input,['cattail']);
   assert.equal(trees.length,1); assert.equal(trees[0].members.length,2); assert.equal(weeds.length,2);
   assert.ok(trees.every(p=>p.label==='树人守卫 ×2' && p.marker.startsWith('T')));
   assert.equal(weeds.flatMap(p=>p.members).length,3);
   assert.ok(weeds.some(p=>p.label==='海草刷新点 ×2'));
+  assert.equal(cattails.length,1); assert.equal(cattails[0].label,'香蒲 ×6'); assert.equal(cattails[0].members.length,6);
   assert.ok(!input.some(p=>p.prefab==='waterplant'));
   assert.equal(input.find(p=>p.prefab==='roc_altar')?.label,'巨鸟祭坛');
   assert.equal(input.find(p=>p.prefab==='cookiecutter_spawner')?.label,'饼干切割机刷新点');
   for(const p of weeds) for(const a of p.members) for(const b of p.members) assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<=48);
   assert.deepEqual(weeds,all.filter(p=>p.group==='waterplant'));
+  assert.deepEqual(cattails,all.filter(p=>p.group==='cattail'));
   assert.deepEqual(visibleMarkers([...input].reverse()),all);
   assert.deepEqual(input,before); assert.equal(new Set(all.map(p=>p.marker)).size,all.length);
   assert.equal(visibleMarkers(entities,['treeguard','waterplant']).length,0);

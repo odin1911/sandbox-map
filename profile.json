@@ -362,6 +362,10 @@
       "label": "海草刷新点",
       "group": "waterplant"
     },
+    "cattail_plant": {
+      "label": "香蒲",
+      "group": "cattail"
+    },
     "mandrake_planted": {
       "label": "曼德拉草",
       "group": "resource"

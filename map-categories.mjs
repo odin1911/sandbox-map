@@ -1,7 +1,7 @@
-export const SURFACE_CATEGORIES = ['chess', 'variant', 'poi', 'resource', 'boss', 'wormhole', 'entry', 'treeguard', 'waterplant', 'turret', 'panflute'];
+export const SURFACE_CATEGORIES = ['chess', 'variant', 'poi', 'resource', 'boss', 'wormhole', 'entry', 'treeguard', 'waterplant', 'cattail', 'turret', 'panflute'];
 export const CAVE_CATEGORIES = ['poi', 'entry', 'wormhole', 'resource', 'boss', 'ruins', 'cavecamp'];
 const CAVE_PREFABS = new Set(['cave_exit', 'ancient_altar', 'ancient_altar_broken', 'archive_orchestrina_main', 'archive_portal', 'toadstool_cap', 'atrium_gate', 'minotaur_ruinsrespawner_inst', 'lamassu_spawner', 'tentacle_pillar_hole', 'tentacle_pillar', 'pandoraschest', 'rabbithouse', 'monkeybarrel', 'hutch_fishbowl', 'grotto_pool_big', 'ruins_statue_mage', 'ruins_statue_head', 'ruins_statue_mage_nogem', 'bishop_nightmare', 'knight_nightmare', 'rook_nightmare', 'sacred_chest', 'moleshop1']);
-const SURFACE_PREFABS = new Set(['multiplayer_portal', 'pigking', 'hermithouse_construction1', 'oasislake', 'moonbase', 'roc_altar', 'cookiecutter_spawner', 'dragonfly_spawner', 'antlion_spawner', 'crabking_spawner', 'moose_nesting_ground_sandbox', 'leif', 'waterplant', 'waterplant_spawner_rough', 'lightturret', 'panflute']);
+const SURFACE_PREFABS = new Set(['multiplayer_portal', 'pigking', 'hermithouse_construction1', 'oasislake', 'moonbase', 'roc_altar', 'cookiecutter_spawner', 'dragonfly_spawner', 'antlion_spawner', 'crabking_spawner', 'moose_nesting_ground_sandbox', 'leif', 'waterplant', 'waterplant_spawner_rough', 'cattail_plant', 'lightturret', 'panflute']);
 const CAVE_TILES = new Set([13, 14, 15, 16, 17, 18, 20, 22, 24, 25, 45, 46, 151, 154, 155, 156, 163]);
 
 export function worldType(model) {
