@@ -1,4 +1,4 @@
-import {renderMap, worldType} from './render.mjs?v=20261231-activity';
+import {renderMap, worldType} from './render.mjs?v=20261231-ocean';
 
 export const DATA_VERSION = 11;
 export const DRAWING_VERSION = 14;

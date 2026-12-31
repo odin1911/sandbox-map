@@ -49,7 +49,7 @@ export function drawMap(model, profile, index, categories) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const index = (h - 1 - y) * w + x, value = model.tiles[index];
     if (!colors.has(value)) {
-      const code = value >= 201 ? ocean : profile.palette[value] || '#8b8b8b';
+      const code = profile.palette[value] || (value >= 201 ? ocean : '#8b8b8b');
       colors.set(value, [parseInt(code.slice(1, 3), 16), parseInt(code.slice(3, 5), 16), parseInt(code.slice(5, 7), 16), 255]);
     }
     const color = colors.get(value);
@@ -104,7 +104,7 @@ export function drawMap(model, profile, index, categories) {
     }
   }
   text(`沙盒 ${model.mapid} · 重点地图 · 第 ${index} 张`, left, 28, 39, fg);
-  text(showAtrium ? '暖金色地块：远古中庭 · 金色标记：大门与相关触手' : '棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋单色', left, 88, 24, muted);
+  text(showAtrium ? '暖金色地块：远古中庭 · 金色标记：大门与相关触手' : '棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋按地形着色', left, 88, 24, muted);
   if (markers.length) text('重点位置', left, legendTop, 27, fg);
   markers.forEach((p, i) => {
     const color = ['chess', 'part'].includes(p.group) || p.atriumRole || activeToadstool(p) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'cattail' ? '#f0c674' : p.group === 'event' ? '#f0a86b' : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
