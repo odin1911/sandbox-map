@@ -290,6 +290,10 @@
       "label": "强化损坏战车",
       "group": "variant"
     },
+    "icehound": {
+      "label": "冰霜座狼",
+      "group": "variant"
+    },
     "chester_eyebone": {
       "label": "切斯特眼骨",
       "group": "resource"
