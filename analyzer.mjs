@@ -270,8 +270,10 @@ export function atriumRegion(model) {
 
 export function selectEntities(entities, width, height, profile) {
   requireValue(entities && !Array.isArray(entities) && typeof entities === 'object' && Object.values(entities).every(Array.isArray), '实体数据不是预期字典结构');
+  const oasisPoem = Object.keys(entities).some(prefab => prefab.includes('sandboxsummer'));
   const selected = [], missing = {};
   for (const [prefab, rule] of Object.entries(profile.selected)) {
+    if (rule.activity === 'oasis_poem' && !oasisPoem) continue;
     for (const entity of entities[prefab] || []) {
       requireValue(entity && typeof entity === 'object' && !Array.isArray(entity), '实体记录格式异常');
       if (entity.exist !== undefined && entity.exist !== 1 && entity.exist !== true) continue;
@@ -280,6 +282,8 @@ export function selectEntities(entities, width, height, profile) {
       requireValue(typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z), '实体坐标无效');
       requireValue(x / 4 + Math.floor(width / 2) >= 0 && x / 4 + Math.floor(width / 2) < width && z / 4 + Math.floor(height / 2) >= 0 && z / 4 + Math.floor(height / 2) < height, '实体坐标超出地形范围');
       const point = {prefab, label: rule.label, group: rule.group, x, z};
+      if (rule.kind) point.kind = rule.kind;
+      if (rule.cluster) point.cluster = rule.cluster;
       if (prefab === 'toadstool_cap' && Number.isInteger(entity.data?.state)) point.toadstool_state = entity.data.state;
       if (TELEPORTER_PREFABS.has(prefab)) {
         const id = wormholeId(entity.id), target = wormholeId(entity.data?.teleporter?.target);
@@ -346,21 +350,23 @@ export async function extractMaps(bytes, profile, progress = () => {}) {
 }
 
 export function markerGroups(entities) {
-  const groupedKinds = ['chess', 'waterplant', 'cattail', 'event', 'treeguard', 'cavecamp'];
-  const result = entities.filter(p => !groupedKinds.includes(p.group)).map(p => ({...p}));
-  for (const [kind, distance] of [['chess', 32], ['waterplant', 48], ['cattail', 48], ['event', 48], ['treeguard', 32], ['cavecamp', 32]]) {
-    const pending = entities.filter(p => p.group === kind).map(p => ({...p}));
+  const groupedKinds = ['chess', 'waterplant', 'cattail', 'event', 'treeguard', 'cavecamp', 'npc'];
+  const isGroupedNpc = p => p.group === 'npc' && p.kind === 'cluster';
+  const result = entities.filter(p => !groupedKinds.includes(p.group) || (p.group === 'npc' && !isGroupedNpc(p))).map(p => ({...p}));
+  for (const [kind, distance] of [['chess', 32], ['waterplant', 48], ['cattail', 48], ['event', 48], ['treeguard', 32], ['cavecamp', 32], ['npc', 32]]) {
+    const pending = entities.filter(p => p.group === kind && (kind !== 'npc' || isGroupedNpc(p))).map(p => ({...p}));
     if (kind !== 'chess') pending.sort((a, b) => a.prefab.localeCompare(b.prefab) || a.x - b.x || a.z - b.z);
     while (pending.length) {
       const group = [pending.shift()];
+      const maxDistance = kind === 'npc' && group[0].cluster === 'spiderden' ? 96 : distance;
       for (const p of [...pending]) {
-        if (kind !== 'chess' && p.prefab !== group[0].prefab) continue;
-        if (group.every(q => Math.hypot(p.x - q.x, p.z - q.z) <= distance)) { group.push(p); pending.splice(pending.indexOf(p), 1); }
+        if (kind === 'npc' ? p.cluster !== group[0].cluster : kind !== 'chess' && p.prefab !== group[0].prefab) continue;
+        if (group.every(q => Math.hypot(p.x - q.x, p.z - q.z) <= maxDistance)) { group.push(p); pending.splice(pending.indexOf(p), 1); }
       }
       const label = group.length > 1 ? (kind === 'chess' ? `棋盘 · ${group.length} 座雕像` : `${group[0].label} ×${group.length}`) : group[0].label;
-      result.push({label, group: kind, x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length, members: group});
+      result.push({label, group: kind, ...(group[0].kind ? {kind: group[0].kind} : {}), ...(group[0].cluster ? {cluster: group[0].cluster} : {}), x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length, members: group});
     }
   }
-  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5, treeguard: 6, waterplant: 7, cattail: 8, resource: 9, boss: 10, turret: 11, panflute: 12, ruins: 13, cavecamp: 14, event: 15};
+  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5, treeguard: 6, waterplant: 7, cattail: 8, resource: 9, boss: 10, turret: 11, panflute: 12, ruins: 13, cavecamp: 14, event: 15, npc: 16};
   return result.sort((a, b) => order[a.group] - order[b.group] || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || a.x - b.x || a.z - b.z);
 }

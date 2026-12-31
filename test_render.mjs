@@ -129,6 +129,19 @@ test('activity entities have an independent switch and same-prefab clustering', 
   assert.deepEqual(visibleMarkers(input,[]),[]);
 });
 
+test('Oasis Poem NPC markers are activity-only and distinguish kinds', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const selected = selectEntities({
+    catcooman_sandboxsummer_1:[{x:0,z:0}], catcooman_house01:[{x:4,z:0},{x:8,z:0}], spiderden:[{x:20,z:0},{x:24,z:0}],
+    moletrader_sandboxsummer_1_point:[{x:100,z:0}]
+  },100,100,profile).selected;
+  const markers = visibleMarkers(selected,['npc']);
+  assert.deepEqual(new Set(markers.map(p=>`${p.label}:${p.kind}`)),new Set(['猫人农夫:entity','猫人建筑聚集区 ×2:cluster','鼹鼠商人点:point','蜘蛛巢 ×2:cluster']));
+  assert.ok(markers.every(p=>p.marker.startsWith('N')));
+  assert.equal(selectEntities({catcooman_house01:[{x:4,z:0}]},100,100,profile).selected.length,0);
+});
+
 test('toadstool state highlights the observed spawn and leaves unknown states as candidates', async () => {
   const {selectEntities} = await import('./analyzer.mjs');
   const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));

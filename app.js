@@ -1,6 +1,6 @@
-import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261231-activity';
-import {drawMap, canvasToPNG} from './render.mjs?v=20261231-ocean';
-import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261231-ocean';
+import {worldType, categoriesForWorld, namesForWorld} from './map-categories.mjs?v=20261231-oasis-spider';
+import {drawMap, canvasToPNG} from './render.mjs?v=20261231-oasis-spider';
+import {DATA_VERSION, DRAWING_VERSION, sourceLabel, parseWarnings, renderRecordMap} from './results.mjs?v=20261231-oasis-spider';
 const $ = selector => document.querySelector(selector);
 let profile, activeWorker, abortCurrent, busy = false, redrawing = false, generation = 0, objectURLs = [];
 function log(message) { $('#log').textContent += `${new Date().toLocaleTimeString()} ${message}\n`; }
@@ -87,7 +87,7 @@ function download(blob, filename) {
   const url = URL.createObjectURL(blob), anchor = element('a'); anchor.href = url; anchor.download = filename;
   document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草刷新点'],['cattail','香蒲'],['event','活动实体'],['turret','眼球炮塔'],['panflute','排箫'],['ruins','远古遗迹'],['cavecamp','地下聚落']];
+const categories = [['chess','棋盘和棋子'],['variant','特殊生物'],['poi','地标'],['resource','资源点'],['boss','boss点位'],['wormhole','虫洞'],['entry','入口'],['treeguard','树人守卫'],['waterplant','海草刷新点'],['cattail','香蒲'],['event','活动实体'],['npc','绿洲之诗 NPC'],['turret','眼球炮塔'],['panflute','排箫'],['ruins','远古遗迹'],['cavecamp','地下聚落']];
 function categoryControls(title, selected, editable = true, items = categories) {
   const fieldset = element('fieldset', undefined, 'map-filters'); fieldset.dataset.editable = String(editable);
   fieldset.append(element('legend',title));
@@ -142,6 +142,7 @@ async function showRecord(record, fromHistory = false) {
     waterplant:'指海中的 waterplant_spawner_rough 刷新点，不包括单株海草或普通海带；邻近点位共用数量标签，各个位置点仍保留。',
     cattail:'指实体名为 cattail_plant 的香蒲；同一处相邻个体合并为带数量标签，各个位置点仍保留。',
     event:'活动实体包括猴面包树、芦荟、龙舌兰和岩浆虫；同类相邻个体合并为带数量标签，各个位置点仍保留。',
+    npc:'仅分析绿洲之诗数据：紫色为实体 NPC，黄色为固定交互点，绿色为建筑或蜘蛛巢聚集区。',
     panflute:'逐支标记，不表示现在仍未被拾取。',
     ruins:'含远古箱子、远古雕像与发条生物；嫌标记较密时可单独取消勾选。',
     cavecamp:'兔人房与穴居猴桶各自按邻近位置合并标签，各个位置点仍保留。'
@@ -253,7 +254,7 @@ export async function initialize() {
     if (!window.Worker || !window.DecompressionStream || !window.BigInt) throw new Error('浏览器缺少后台线程、解压或大整数支持，请使用新版 Chrome/Edge。');
     const font = new FontFace('Map Sans','url(assets/map-font.otf?v=20261231-activity)');
     const [loadedProfile] = await Promise.race([
-      Promise.all([fetch('profile.json?v=20261231-icehound',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
+      Promise.all([fetch('profile.json?v=20261231-oasis-spider',{signal:controller.signal}).then(response => { if (!response.ok) throw new Error('配置加载失败'); return response.json(); }),font.load()]),
       new Promise((_,reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('配置或字体加载超时，请检查网络后重试。')); },15000); })
     ]);
     document.fonts.add(font); profile = loadedProfile;
@@ -272,7 +273,7 @@ async function run(file, source = 'capture') {
     const buffer = await file.arrayBuffer(); if (id !== generation) return;
     const parsed = await new Promise((resolve,reject) => {
       abortCurrent = () => reject(new Error('已取消处理'));
-      const worker = activeWorker = new Worker('worker.js?v=20261231-activity',{type:'module'});
+      const worker = activeWorker = new Worker('worker.js?v=20261231-oasis-spider',{type:'module'});
       timeout = setTimeout(() => { worker.terminate(); reject(new Error('解析超过 3 分钟，已停止；请缩短抓包后重试。')); },180000);
       worker.onerror = event => reject(new Error(event.message || '后台解析器启动失败'));
       worker.onmessage = ({data}) => {

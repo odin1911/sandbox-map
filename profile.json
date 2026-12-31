@@ -386,6 +386,57 @@
       "label": "岩浆虫",
       "group": "event"
     },
+    "catcooman_sandboxsummer_1": {
+      "label": "猫人农夫",
+      "group": "npc",
+      "kind": "entity",
+      "activity": "oasis_poem"
+    },
+    "sandboxsummer_chef": {
+      "label": "活动厨师",
+      "group": "npc",
+      "kind": "entity",
+      "activity": "oasis_poem"
+    },
+    "sandboxsummer_crane02": {
+      "label": "活动鹤人",
+      "group": "npc",
+      "kind": "entity",
+      "activity": "oasis_poem"
+    },
+    "worm_masterchief_sandboxsummer": {
+      "label": "蠕虫大师",
+      "group": "npc",
+      "kind": "entity",
+      "activity": "oasis_poem"
+    },
+    "moletrader_sandboxsummer_1_point": {
+      "label": "鼹鼠商人点",
+      "group": "npc",
+      "kind": "point",
+      "activity": "oasis_poem"
+    },
+    "catcooman_house01": {
+      "label": "猫人建筑聚集区",
+      "group": "npc",
+      "kind": "cluster",
+      "cluster": "catcooman",
+      "activity": "oasis_poem"
+    },
+    "cranese_house01": {
+      "label": "鹤人建筑聚集区",
+      "group": "npc",
+      "kind": "cluster",
+      "cluster": "cranese",
+      "activity": "oasis_poem"
+    },
+    "spiderden": {
+      "label": "蜘蛛巢",
+      "group": "npc",
+      "kind": "cluster",
+      "cluster": "spiderden",
+      "activity": "oasis_poem"
+    },
     "mandrake_planted": {
       "label": "曼德拉草",
       "group": "resource"

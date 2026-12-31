@@ -1,13 +1,15 @@
-import {atriumRegion, markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261231-activity';
+import {atriumRegion, markerGroups, requireValue, wormholeTargets} from './analyzer.mjs?v=20261231-oasis-spider';
 
 const resourcePrefabs = new Set(["chester_eyebone", "stagehand", "statueglommer", "walrus_camp", "mandrake_planted", "resurrectionstone", "livingtree", "hutch_fishbowl", "grotto_pool_big"]);
 
 const bossPrefabs = new Set(["giantflower_sandbox", "beequeenhive_sandbox", "dragonfly_spawner", "antlion_spawner", "crabking_spawner", "moose_nesting_ground_sandbox", "toadstool_cap", "atrium_gate", "minotaur_ruinsrespawner_inst", "lamassu_spawner"]);
 
-export {worldType, categoriesForWorld} from './map-categories.mjs?v=20261231-activity';
+export {worldType, categoriesForWorld} from './map-categories.mjs?v=20261231-oasis-spider';
 
 // shortcut: only the observed state 2 is highlighted; verify other states with another real cave capture.
 const activeToadstool = p => p.prefab === 'toadstool_cap' && p.toadstool_state === 2;
+const eventColor = p => (p.prefab === 'lavae_sandbox_summer' || p.members?.[0]?.prefab === 'lavae_sandbox_summer') ? '#f07854' : '#83d26b';
+const npcColor = p => ({entity: '#e5a4ff', point: '#ffd166', cluster: '#7ed957'}[p.kind || p.members?.[0]?.kind] || '#e5a4ff');
 const atriumLabels = {inner: '中庭大触手', outer: '对应大触手'};
 
 export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi', 'wormhole', 'entry', 'treeguard', 'waterplant', 'cattail', 'event', 'resource', 'boss', 'turret', 'panflute', 'ruins', 'cavecamp'], atrium = null) {
@@ -15,7 +17,7 @@ export function visibleMarkers(entities, categories = ['chess', 'variant', 'poi'
   const tagged = entities.map(p => p === atrium?.gate ? {...p, atriumRole:'gate'} : p === atrium?.innerHole ? {...p, atriumRole:'inner'} : p === atrium?.outerHole ? {...p, atriumRole:'outer'} : p);
   const markers = markerGroups(tagged.map(p => p.prefab === 'oasislake' ? {...p, group:'poi'} : bossPrefabs.has(p.prefab) ? {...p, group:'boss'} : resourcePrefabs.has(p.prefab) ? {...p, group:'resource'} : p.prefab === 'wormhole' ? {...p, group:'wormhole'} : p)).map(p => {
     counts[p.group] = (counts[p.group] || 0) + 1;
-    return {...p, label: atriumLabels[p.atriumRole] || (p.prefab === 'toadstool_cap' ? (activeToadstool(p) ? '毒菌蟾蜍出现点' : '毒菌蟾蜍候选点') : p.label), marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', cattail:'Q', event:'A', resource:'R', boss:'B', turret:'L', panflute:'F', ruins:'U', cavecamp:'K'}[p.group] + counts[p.group]};
+    return {...p, label: atriumLabels[p.atriumRole] || (p.prefab === 'toadstool_cap' ? (activeToadstool(p) ? '毒菌蟾蜍出现点' : '毒菌蟾蜍候选点') : p.label), marker: {chess: 'C', part: 'P', poi: 'S', entry: 'E', variant: 'M', wormhole:'W', treeguard:'T', waterplant:'H', cattail:'Q', event:'A', resource:'R', boss:'B', turret:'L', panflute:'F', ruins:'U', cavecamp:'K', npc:'N'}[p.group] + counts[p.group]};
   });
   const targets = wormholeTargets(markers);
   const pairColors = ['#8ec5ff','#ffa66b','#c9a0ff','#8be0a4','#ff94c2','#eee083','#75dcdf','#efb9a5'];
@@ -77,7 +79,7 @@ export function drawMap(model, profile, index, categories) {
   const dots = markers.flatMap(points).map(p => { const [x, y] = xy(p); return [x - 10, y - 10, x + 10, y + 10]; });
   for (const p of markers) {
     const [px, py] = xy(p), important = ['chess', 'part'].includes(p.group) || activeToadstool(p) || !!p.atriumRole, size = important ? 27 : 20;
-    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'cattail' ? '#f0c674' : p.group === 'event' ? '#f0a86b' : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
+    const label = p.marker + ' ' + p.label, color = important ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'cattail' ? '#f0c674' : p.group === 'event' ? eventColor(p) : p.group === 'npc' ? npcColor(p) : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
     font(size); const bw = ctx.measureText(label).width + 20, bh = size + 16; let placement;
     outer: for (let radius = 28; radius < Math.hypot(pw, ph); radius += 18) for (const angle of [0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90, 112.5, -112.5, 135, -135, 157.5, -157.5, 180]) {
       const lx = px + radius * Math.cos(angle * Math.PI / 180), ly = py + radius * Math.sin(angle * Math.PI / 180);
@@ -107,7 +109,7 @@ export function drawMap(model, profile, index, categories) {
   text(showAtrium ? '暖金色地块：远古中庭 · 金色标记：大门与相关触手' : '棋盘与棋子优先高亮 · 固定规则自动生成 · 海洋按地形着色', left, 88, 24, muted);
   if (markers.length) text('重点位置', left, legendTop, 27, fg);
   markers.forEach((p, i) => {
-    const color = ['chess', 'part'].includes(p.group) || p.atriumRole || activeToadstool(p) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'cattail' ? '#f0c674' : p.group === 'event' ? '#f0a86b' : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
+    const color = ['chess', 'part'].includes(p.group) || p.atriumRole || activeToadstool(p) ? '#ffe07c' : p.group === 'variant' ? '#f3a6cb' : p.group === 'wormhole' ? (p.color || '#8ec5ff') : p.group === 'treeguard' ? '#b0dc78' : p.group === 'waterplant' ? '#80c9ef' : p.group === 'cattail' ? '#f0c674' : p.group === 'event' ? eventColor(p) : p.group === 'npc' ? npcColor(p) : p.group === 'ruins' ? '#e5a967' : p.group === 'cavecamp' ? '#b8a9d6' : '#77dfcc';
     text(p.marker + ' ' + p.label, left + (i % columns) * pw / columns, legendTop + 52 + Math.floor(i / columns) * 34, 20, color);
   });
   text('星形：棋盘/雕像；大菱形：可疑大理石。海草、香蒲、活动实体与树人按群标注、保留每个位置点；生物位置非实时。', left, height - 57, 22, muted);

@@ -1,4 +1,4 @@
-import {renderMap, worldType} from './render.mjs?v=20261231-ocean';
+import {renderMap, worldType} from './render.mjs?v=20261231-oasis-spider';
 
 export const DATA_VERSION = 11;
 export const DRAWING_VERSION = 14;
