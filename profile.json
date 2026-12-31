@@ -366,6 +366,22 @@
       "label": "香蒲",
       "group": "cattail"
     },
+    "baobab": {
+      "label": "猴面包树",
+      "group": "event"
+    },
+    "springaloe": {
+      "label": "芦荟",
+      "group": "event"
+    },
+    "oasis_cactus": {
+      "label": "龙舌兰",
+      "group": "event"
+    },
+    "lavae_sandbox_summer": {
+      "label": "岩浆虫",
+      "group": "event"
+    },
     "mandrake_planted": {
       "label": "曼德拉草",
       "group": "resource"

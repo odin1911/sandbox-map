@@ -39,7 +39,7 @@
       const timer = setTimeout(() => {
         status.textContent = '加载等待已超过 15 秒，请检查网络或点击刷新重试。'; retry.hidden = false;
       },15000);
-      import('./app.js?v=20261223-cattail')
+      import('./app.js?v=20261231-activity')
         .then(app => app.initialize())
         .then(() => { retry.hidden = true; })
         .catch(error => {

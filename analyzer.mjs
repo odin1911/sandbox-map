@@ -346,9 +346,9 @@ export async function extractMaps(bytes, profile, progress = () => {}) {
 }
 
 export function markerGroups(entities) {
-  const groupedKinds = ['chess', 'waterplant', 'cattail', 'treeguard', 'cavecamp'];
+  const groupedKinds = ['chess', 'waterplant', 'cattail', 'event', 'treeguard', 'cavecamp'];
   const result = entities.filter(p => !groupedKinds.includes(p.group)).map(p => ({...p}));
-  for (const [kind, distance] of [['chess', 32], ['waterplant', 48], ['cattail', 48], ['treeguard', 32], ['cavecamp', 32]]) {
+  for (const [kind, distance] of [['chess', 32], ['waterplant', 48], ['cattail', 48], ['event', 48], ['treeguard', 32], ['cavecamp', 32]]) {
     const pending = entities.filter(p => p.group === kind).map(p => ({...p}));
     if (kind !== 'chess') pending.sort((a, b) => a.prefab.localeCompare(b.prefab) || a.x - b.x || a.z - b.z);
     while (pending.length) {
@@ -361,6 +361,6 @@ export function markerGroups(entities) {
       result.push({label, group: kind, x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length, members: group});
     }
   }
-  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5, treeguard: 6, waterplant: 7, cattail: 8, resource: 9, boss: 10, turret: 11, panflute: 12, ruins: 13, cavecamp: 14};
+  const order = {chess: 0, part: 1, poi: 2, entry: 3, variant: 4, wormhole: 5, treeguard: 6, waterplant: 7, cattail: 8, resource: 9, boss: 10, turret: 11, panflute: 12, ruins: 13, cavecamp: 14, event: 15};
   return result.sort((a, b) => order[a.group] - order[b.group] || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0) || a.x - b.x || a.z - b.z);
 }

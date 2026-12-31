@@ -25,14 +25,14 @@ function app(db){
   const roots=new Map(),draws=[];
   const context=vm.createContext({document:{querySelector:key=>{if(!roots.has(key))roots.set(key,new Element('div'));return roots.get(key);},querySelectorAll:()=>[],createElement:tag=>new Element(tag),createTextNode:t=>new Element('text',t)},
     indexedDB:db,navigator:{userAgent:'test'},URL:{createObjectURL:()=>'',revokeObjectURL(){}},setTimeout:fn=>{queueMicrotask(fn);return 1;},clearTimeout(){},
-    worldType,categoriesForWorld,namesForWorld,DATA_VERSION:10,DRAWING_VERSION:13,sourceLabel:()=>'',parseWarnings:()=>'',
+    worldType,categoriesForWorld,namesForWorld,DATA_VERSION:11,DRAWING_VERSION:14,sourceLabel:()=>'',parseWarnings:()=>'',
     drawMap(model,p,index,selected){draws.push({type:model.worldType,selected:[...selected]});return {canvas:new Element('canvas'),markers:selected.length};},testProfile:profile});
   vm.runInContext(code+'\nprofile=testProfile;globalThis.api={loadCategoryPrefs,saveCategoryPrefs,showRecord};',context);
   return {api:context.api,roots,draws};
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
 const walk=node=>[node,...node.children.flatMap(walk)];
-function record(){return {maps:['surface','cave'].map((worldType,i)=>({mapid:i,dimensions:[10,10],drawing:{worldType,entities:[],tiles:[],width:10,height:10},png:{},markers:1})),seconds:1,created:0,filename:'test',dataVersion:10,drawingVersion:13};}
+function record(){return {maps:['surface','cave'].map((worldType,i)=>({mapid:i,dimensions:[10,10],drawing:{worldType,entities:[],tiles:[],width:10,height:10},png:{},markers:1})),seconds:1,created:0,filename:'test',dataVersion:11,drawingVersion:14};}
 
 test('world categories and descriptions separate surface and cave without changing input',()=>{
   assert.equal(worldType({entities:[{prefab:'cave_exit'}]}),'cave');
@@ -43,6 +43,8 @@ test('world categories and descriptions separate surface and cave without changi
   assert.ok(!categoriesForWorld('cave').includes('chess'));
   assert.ok(categoriesForWorld('surface').includes('cattail'));
   assert.ok(namesForWorld(profile,'cattail','surface').includes('香蒲'));
+  assert.ok(categoriesForWorld('surface').includes('event'));
+  assert.deepEqual(new Set(namesForWorld(profile,'event','surface')),new Set(['猴面包树','芦荟','龙舌兰','岩浆虫']));
   assert.ok(namesForWorld(profile,'poi','surface').includes('绿洲湖'));
   assert.ok(!namesForWorld(profile,'poi','cave').includes('绿洲湖'));
   assert.ok(namesForWorld(profile,'poi','cave').includes('远古伪科学站'));

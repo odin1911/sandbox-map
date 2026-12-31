@@ -115,6 +115,20 @@ test('sea weed grouping preserves every position, bounds clusters and keeps tree
   assert.equal(visibleMarkers([{prefab:'waterplant',group:'waterplant',label:'海草',x:0,z:80}],['waterplant']).length,1);
 });
 
+test('activity entities have an independent switch and same-prefab clustering', async () => {
+  const {selectEntities} = await import('./analyzer.mjs');
+  const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
+  const input = selectEntities({
+    baobab:[{x:0,z:0},{x:4,z:0}], springaloe:[{x:80,z:0}], oasis_cactus:[{x:0,z:80}],
+    lavae_sandbox_summer:[{x:120,z:0}], cactus:[{x:0,z:0}]
+  },100,100,profile).selected;
+  const activities = visibleMarkers(input,['event']);
+  assert.deepEqual(new Set(activities.map(p=>p.label)),new Set(['猴面包树 ×2','芦荟','龙舌兰','岩浆虫']));
+  assert.ok(activities.every(p=>p.marker.startsWith('A')));
+  assert.ok(!input.some(p=>p.prefab==='cactus'));
+  assert.deepEqual(visibleMarkers(input,[]),[]);
+});
+
 test('toadstool state highlights the observed spawn and leaves unknown states as candidates', async () => {
   const {selectEntities} = await import('./analyzer.mjs');
   const profile = JSON.parse(await readFile(new URL('profile.json',import.meta.url)));
